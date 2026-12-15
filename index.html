@@ -1,0 +1,2334 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f5">
+  <meta name="description" content="边看边说，取回刚才那一版的图形、配色或节奏。用两个小实验看看自己指的是哪一帧。">
+  <title>Beyond GUI · 实时交互实验室</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23151717'/%3E%3Cpath stroke='%23bcff29' stroke-width='4' d='M8 29l8-18M15 32l10-24M24 29l8-18'/%3E%3C/svg%3E">
+  <style>
+:root{--page:#f5f6f4;--base:white;--line:#e2e5e0;--ink:#151717;--muted:#606860;--acid:#bcff29;--tint:#f1f3f0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:var(--page);font-size:14px;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,p,h3,hr,figure{margin:0}
+button,input{font:inherit;color:inherit;border:0;background:transparent;min-width:0}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;border-radius:9px;font-weight:550;padding:0 12px;min-height:36px;touch-action:manipulation;transition:background .15s,color .15s}
+button:disabled{opacity:.36;cursor:default}
+button:not(:disabled):active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #46791b;outline-offset:3px}
+.wrap{width:min(1156px, calc(100% - 80px));margin:auto}
+header{background:var(--base);border-bottom:1px solid var(--line)}
+.top,.wordmark,.brand,nav,.panelhead,.keyline,.transport,.speeds,.options,.histhead,.paging,.foot,footer,.shortcut,.take,.target{display:flex;align-items:center}
+.top{height:78px;justify-content:space-between;position:relative}
+.wordmark{font-size:22px;font-weight:780;letter-spacing:-1px;gap:10px}
+.brand{height:35px;width:35px;border-radius:10px;background:var(--ink);justify-content:center;gap:2.5px}
+.brand i{width:4px;height:17px;transform:skewX(-24deg);background:var(--acid)}
+.brand i:nth-child(2){height:23px}
+nav{position:absolute;left:50%;transform:translateX(-50%);background:#f2f3f1;padding:4px;border-radius:12px;gap:2px}
+nav button{min-height:35px;white-space:nowrap;font-size:14px;padding:0 17px;color:#626960}
+nav button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #0002;color:var(--ink)}
+nav button:hover,.subtle:hover{color:var(--ink)}
+.subtle{color:var(--muted);font-size:13px;padding:0 5px}
+.subtle:hover,.bare:hover,.secondary:hover,.paging button:hover,.options .shape:hover{background:var(--tint)}
+main{padding-top:30px}
+main>section{scroll-margin-top:150px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(333px,34.5%);gap:24px;align-items:stretch}
+.preview{display:flex;flex-direction:column;gap:12px;min-width:0}
+.art{border-radius:16px;overflow:hidden;aspect-ratio:3/2;background:#090b0c}
+canvas{display:block;width:100%;height:auto}
+.transport{background:white;border:1px solid var(--line);gap:10px;padding:11px 14px;border-radius:15px;min-height:68px;flex:1 0 auto;max-height:82px}
+.action,.dark,.secondary{min-height:42px;border-radius:10px}
+.action{background:var(--acid);padding:0 21px;color:#11160d;font-weight:650}
+.action:hover{background:#aef21e}
+.action.running,.dark,.send{color:#fff;background:var(--ink)}
+.action.running:hover,.dark:hover,.send:hover{background:#363936}
+.secondary{border:1px solid var(--line);background:white}
+.bare{height:38px;width:38px;min-width:38px;padding:0}
+.speeds{margin-left:auto;padding:3px;background:var(--tint);border-radius:9px}
+.speeds button{font-size:13px;font-variant-numeric:tabular-nums;border-radius:7px;min-height:30px;min-width:43px;padding:0 9px;color:var(--muted)}
+.speeds button[aria-pressed=true]{color:var(--ink);background:white;box-shadow:0 1px 4px #13181518}
+.panel,dialog{background:#fff;border:1px solid var(--line);border-radius:17px;padding:23px;box-shadow:0 2px 4px #141a1003}
+.panel{display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+h1,h2{font-weight:650;letter-spacing:-.4px;font-size:18px}
+.panelhead,.foot,footer{justify-content:space-between}
+.state{color:#666c65;font-size:12px;display:inline-flex;gap:6px;align-items:center}
+.state:before{content:'';width:7px;height:7px;border-radius:50%;background:#a6aea4}
+.state.on:before{background:#66b400;box-shadow:0 0 0 3px #b6f46640}
+#command,#refForm,#title{display:flex;gap:2px;align-items:center;border:1px solid #d8ddd4;border-radius:11px;padding:6px;min-height:48px;background:#fff}
+#command:focus-within,#refForm:focus-within,#title:focus{outline:none;box-shadow:0 0 0 2px #def8ac;border-color:#829e52}
+#phrase,#refPhrase{width:100%;outline:none;font-size:14px;padding:0 0 0 7px}
+#phrase::placeholder,#refPhrase::placeholder{color:#6a7268}
+.send,#command .bare,#refForm .bare{min-width:34px;height:34px;min-height:34px;padding:0}
+#mic[aria-pressed=true],#refMic[aria-pressed=true]{background:#ffe5e4;color:#a7251f}
+#prompts{display:grid;gap:6px;min-width:0}
+#prompts button{background:#f5f6f4;min-height:36px;font-size:13px;text-align:left;justify-content:space-between;color:#434941;font-weight:450}
+#prompts button:hover{background:#edf7db;color:#1d2818}
+#prompts svg{color:#7e867b;width:15px;flex-shrink:0}
+hr{border:0;height:1px;background:var(--line)}
+#titleGroup label,.keyline b,#musicHelp b{display:block;font-size:14px;font-weight:600}
+#title{width:100%;min-height:40px;margin-top:9px;padding:8px 12px;letter-spacing:.3px}
+.keyline{margin-bottom:8px;min-height:27px}
+.lock{font-size:12px;min-height:29px;gap:4px;border-radius:7px;color:var(--muted);margin-left:auto;padding:0 6px}
+.lock svg{width:14px;height:14px}
+.lock[aria-pressed=true]{color:#36580d;background:#e8f7ce}
+.lock:hover{background:var(--tint)}
+#colorLabel{font-size:12px;color:var(--muted);margin-left:9px}
+.options{gap:7px}
+.options button{flex:1;padding:0;font-size:13px;min-height:36px;border-radius:8px;background:#f3f5f2}
+.options .shape[aria-pressed=true]{color:white;background:var(--ink);transition:none}
+.options .shape[aria-pressed=false]:hover{background:#e5eae2}
+#colors button{background:var(--tone);min-height:32px}
+#colors button[aria-pressed=true]{outline:2px solid #242923;outline-offset:2px}
+#colors svg{stroke-width:2.7}
+.histhead{gap:10px;margin:24px 0 12px}
+.histhead h2{font-size:16px}
+.count{padding:3px 8px;border-radius:7px;background:#e6e9e4;font-size:12px;font-variant-numeric:tabular-nums}
+.hint,footer,.shortcut{color:var(--muted);font-size:12px}
+.histhead .subtle{margin-left:auto}
+.paging{gap:6px}
+.paging button{min-height:32px;min-width:32px;padding:0;background:#fff;border:1px solid var(--line)}
+.paging svg{width:16px}
+#rail{display:grid;gap:15px;grid-template-columns:repeat(6,minmax(0,1fr))}
+#rail button{display:block;padding:0;background:transparent;border-radius:10px}
+#rail canvas{border-radius:10px;aspect-ratio:1.5}
+#rail button:hover canvas{opacity:.87}
+#rail button[aria-current=true] canvas{outline:2px solid #232823;outline-offset:2px}
+#rail span{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:9px;font-size:12px;font-weight:400;color:var(--muted)}
+#rail b{font-family:ui-monospace,Consolas,monospace;letter-spacing:-.3px;color:#323731;font-size:12px}
+#rail em{font-style:normal;color:var(--ink);font-weight:600}
+footer{margin:32px 0 20px;padding:17px 0;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line)}
+#offline{color:inherit;text-underline-offset:3px;margin-right:auto;margin-left:8px}
+#offline:hover{color:var(--ink)}
+dialog{width:min(460px,calc(100% - 28px));color:var(--ink);padding:20px 24px;box-shadow:0 12px 50px #12180e33}
+dialog::backdrop{background:#14191062;backdrop-filter:blur(4px)}
+dialog h3{font-size:15px;margin:20px 0 4px}
+dialog hr{margin:16px 0}
+dialog canvas{border-radius:10px;margin:12px 0}
+p{font-size:13px;line-height:1.7;color:var(--muted)}
+.take{gap:8px;margin-top:16px}
+.take button{flex:1;padding:4px;font-size:13px}
+#voiceInfo p{margin:12px auto 18px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;max-width:92%;width:max-content;border-radius:10px;padding:11px 18px;box-shadow:0 6px 18px #0002;font-size:14px;z-index:3}
+.trialpanel{justify-content:center;gap:22px}
+.target{gap:15px}
+.target canvas{width:37%;border-radius:9px}
+.target p,#musicHelp p{margin-top:6px}
+#trialResult{background:#f2f6ea;border-radius:10px;padding:13px;line-height:1.6;font-size:13px}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px 0;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500}
+.shortcut{margin-left:auto;gap:6px}
+kbd{border:1px solid #dce0d8;padding:2px 6px;background:#f6f7f5;border-radius:5px}
+#compare{width:min(660px,95vw)}
+#compareHint{margin:4px 0 14px}
+#compareOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#compareOptions button,#refChoices button{padding:6px 6px 10px;flex-direction:column;background:var(--tint);font-size:13px}
+#compareOptions span{font-weight:400;color:var(--muted)}
+#compareOptions canvas{margin:0 0 3px}
+#compareOptions button:hover,#refChoices button:hover{background:#edf8d9;box-shadow:0 0 0 2px #7ca635}
+#reference .preview{align-self:start}
+#refTransport{flex:0 0 auto}
+.refPanel{justify-content:start;gap:16px}
+.refPanel h2,#refReview h2{font-size:15px}
+.refProgress{display:flex;gap:4px}
+.refProgress i{height:4px;flex:1;background:var(--line);border-radius:3px}
+.refProgress .past{background:#242924}
+.refProgress .current{background:#92d20f}
+#refTask p,#refLegend{margin-top:7px}
+.note{background:#f1f6e9;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.65}
+#refReport{border-top:1px solid var(--line);padding-top:9px}
+#refReport th:first-child,#replay th:first-child{width:33%}
+#refReport td,#refReport th{padding:8px 0}
+#refLegend{font-size:12px}
+.refPanel .foot{margin-top:auto;gap:6px;flex-wrap:wrap}
+#refReview{justify-content:flex-start;gap:10px}
+#refChoices,#replayFrames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#refQuestion:focus{outline:none}
+#refChoices button{gap:5px;padding:4px 4px 6px;font:600 12px ui-monospace,Consolas,monospace}
+#refChoices canvas{border-radius:7px}
+#refInfo{margin-top:22px;border-block:1px solid var(--line);padding:16px 0}
+#refInfo summary{cursor:pointer;font-size:13px;color:var(--muted);width:fit-content}
+#refInfo p{max-width:80ch;margin:12px 0}
+#replay{width:min(750px,95vw)}
+.replayPick{margin:10px 0 14px}
+select{font:inherit;background:#fff;color:var(--ink);padding:7px 9px;border-radius:7px;border:1px solid var(--line)}
+#replayFrames{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px}
+#replayFrames figure{padding:4px;border-radius:9px;font-size:11px;text-align:center;background:var(--tint);font-variant-numeric:tabular-nums}
+#replayFrames canvas{margin:0 0 5px;border-radius:6px}
+#replayFrames .confirmed{background:var(--acid)}
+#replayFrames .lookback{outline:2px solid var(--ink)}
+#replayText,#replayTimes{margin:14px 0}
+#replayOffset{accent-color:#344126;width:100%;margin:12px 0}
+#replayMs{font:600 14px ui-monospace,Consolas,monospace}
+#replayControls{background:var(--tint);border-radius:12px;padding:14px}
+#timeStrip{position:relative;height:14px;border-radius:4px;margin:7px 4px 0;background:#d7dcd4}
+#timeStrip i{position:absolute;top:0;height:100%;box-shadow:inset -1px 0 var(--tint)}
+#timeStrip [data-tone="0"]{background:#6edaff}
+#timeStrip [data-tone="1"]{background:#ff542a}
+#timeStrip [data-tone="2"]{background:#bcff29}
+#timeStrip [data-tone="3"]{background:#ed99ff}
+#timeStrip [data-tone="4"]{background:#ffcc27}
+#timeStrip b{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);transform:translateX(-50%)}
+#timeStrip b.start{background:#005b72;bottom:4px}
+#timeStrip b.look{top:4px;background:#822e7d}
+#timeStrip b.final{height:14px;top:0}
+#timeStrip b:after{content:'';position:absolute;width:8px;height:8px;background:inherit;left:-3px;top:-1px}
+#timeStrip b.start:after{border-radius:100%}
+#timeStrip b.look:after{transform:rotate(45deg);top:auto;bottom:-1px}
+#timeStrip b.final:after{top:3px}
+#timeLegend{display:flex;justify-content:space-between;margin:12px 0 15px;border-bottom:1px solid #dce1d9;padding-bottom:10px;font-size:12px}
+#timeLegend span:before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;background:currentColor;vertical-align:1px}
+#timeStart{color:#005b72}
+#timeStart:before{border-radius:100%}
+#timeLook{color:#822e7d}
+#timeLook:before{transform:rotate(45deg)}
+#replayControls tr:last-child td{border-bottom:none;padding-bottom:0}
+#replayControls td,#replayControls th{font-size:13px}
+@media(min-width:881px) and (max-width:1060px){
+  nav button{font-size:13px}
+  .wordmark{font-size:19px;gap:7px}
+  .refPanel .foot .secondary{padding:0 8px;font-size:13px}
+}
+@media(max-width:1060px){
+  .wrap{width:calc(100% - 48px)}.work{gap:16px}.panel{padding:17px;gap:10px}nav button{padding:0 11px}
+  .transport{gap:6px;padding:8px;min-height:60px}.action,.secondary{padding:0 12px}.preview{align-self:center}.speeds button{min-width:37px;padding:0 7px}
+  #rail{gap:12px}.histhead{margin-top:20px}
+}
+@media(max-width:880px){
+  .wrap{width:min(calc(100% - 36px),690px)}.work{display:flex;flex-direction:column}
+  .top{height:auto;padding:14px 0;flex-wrap:wrap;gap:14px}.wordmark{font-size:20px}
+  nav{position:static;transform:none;order:3;width:100%}nav button{flex:1;min-height:37px}
+  main{padding-top:18px}.preview{width:100%}.panel{gap:14px}.panelhead h1{font-size:17px}
+  #rail{grid-template-columns:repeat(3,minmax(0,1fr))}.hint{display:none}.panel.trialpanel{gap:15px}
+  .target canvas{width:min(120px,34%)}.transport{flex-wrap:wrap;max-height:none}
+  .trialpanel table{font-size:13px}
+  #refReview{padding:14px}
+}
+@media(max-width:510px){
+  .wrap{width:calc(100% - 28px)}.top{padding:11px 0;gap:9px}.brand{width:31px;height:31px}
+  nav button{padding:0 4px;gap:5px;font-size:13px}nav button svg{width:16px}
+  .work{gap:12px}.preview{gap:9px}.transport{gap:3px;min-height:58px}
+  .action,.secondary{min-height:40px;font-size:13px;padding:0 9px;gap:5px}
+  .speeds button{min-width:30px;padding:0 6px;font-size:12px}
+  .bare{width:32px;min-width:32px}.panel{padding:16px}.options{gap:8px}
+  #phrase,#refPhrase,#title{font-size:16px}#phrase::placeholder{font-size:13px}
+  nav button svg{display:none}
+  #compareOptions{gap:9px}
+  #compareOptions button{font-size:12px;line-height:1.4}
+  #refReview{padding:10px;gap:5px}
+  #refChoices,#replayFrames{gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #refQuestion{font-size:14px}
+  #replayFrames figure{font-size:10px;padding:3px}
+  #replayControls{padding:10px}
+  #replayControls td,#replayControls th{font-size:12px}
+  .refPanel{gap:13px}
+  #refInfo{margin-top:12px}
+  .replayPick select{font-size:13px}
+  #prompts button,.options button{min-height:40px}.options button{font-weight:500}.lock{min-height:32px}
+  #colors button{min-height:36px}.histhead{gap:6px}.histhead h2{font-size:15px}
+  .subtle{font-size:12px}.histhead .subtle{gap:4px}#rail{gap:10px}#rail span{font-size:11px}
+  .shortcut{display:none}#sound:not([hidden])~.speeds{order:5;flex:1 1 100%}
+  #sound:not([hidden])~.speeds button{flex:1}#sound:not([hidden])~#download{margin-left:auto}
+  .trialpanel table{font-size:12px}dialog{padding:16px}#toast{font-size:13px}
+}
+@media(max-width:360px){
+  nav button svg{display:none}.speeds button{padding:0 4px;min-width:28px}.panel{padding:13px}
+  #rail span{flex-wrap:wrap}#rail b{font-size:11px}.options{gap:6px}
+  .top{gap:7px}.shortcut{display:none}.histhead .subtle svg{display:none}
+  #refSave svg,#refVoiceStart svg{display:none}
+  #refQuestion{font-size:12px}
+  #replayFrames{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+
+</style>
+</head>
+<body>
+<noscript><p class="wrap">请启用 JavaScript 后刷新页面，才能绘制画面并在本地处理指令。</p></noscript>
+<header>
+  <div class="wrap top">
+    <div class="wordmark"><span class="brand" aria-hidden="true"><i></i><i></i><i></i></span>Beyond GUI</div>
+    <nav aria-label="实验场景">
+      <button data-tab="poster" aria-pressed="true"><i data-icon="poster"></i>海报设计</button>
+      <button data-tab="music" aria-pressed="false"><i data-icon="sound"></i>节奏创作</button>
+      <button data-tab="study" aria-pressed="false"><i data-icon="timer"></i>反应实验</button>
+      <button data-tab="reference" aria-pressed="false"><i data-icon="layers"></i>指代实验</button>
+    </nav>
+    <button class="subtle" id="help"><i data-icon="help"></i>使用指南</button>
+  </div>
+</header>
+<main class="wrap">
+  <section id="studio" aria-label="创作工作台">
+    <div class="work">
+      <div class="preview">
+        <div class="art"><canvas id="hero" width="1440" height="960" aria-label="当前效果"></canvas></div>
+        <div class="transport">
+          <button class="action" id="play"></button>
+          <button class="secondary" id="sound" hidden></button>
+          <button class="bare" id="next" title="换一版（右方向键）" aria-label="换一版"><i data-icon="next"></i></button>
+          <div class="speeds" aria-label="自动切换速度" role="group">
+            <button data-speed="0.5">0.5×</button><button data-speed="1" aria-pressed="true">1×</button><button data-speed="2">2×</button>
+          </div>
+          <button class="bare" id="download" title="导出 PNG" aria-label="导出当前画面为 PNG"><i data-icon="download"></i></button>
+        </div>
+      </div>
+      <aside class="panel">
+        <div class="panelhead"><h1>实时控制</h1><span class="state" id="status">已暂停</span></div>
+        <form id="command">
+          <input id="phrase" maxlength="160" placeholder="输入指令，或按麦克风说话" aria-label="中文指令" autocomplete="off">
+          <button class="bare" id="mic" type="button" title="语音指令" aria-label="语音指令"><i data-icon="mic"></i></button>
+          <button class="send" type="submit" aria-label="执行指令"><i data-icon="up"></i></button>
+        </form>
+        <div id="prompts"></div>
+        <hr>
+        <div id="titleGroup"><label for="title">海报标题</label><input id="title" maxlength="28" value="PHASE SHIFT"></div>
+        <div id="musicHelp" hidden><div class="panelhead"><b>144 BPM · 16 步</b><button class="subtle" id="wav"><i data-icon="download"></i>导出 WAV</button></div><p>打开试听，固定喜欢的节奏，再连续尝试不同音色。</p></div>
+        <div>
+          <div class="keyline"><b id="shapeName"></b><button class="lock" data-lock="shape"></button></div>
+          <div class="options" id="shapes"></div>
+        </div>
+        <div>
+          <div class="keyline"><b id="colorName"></b><span id="colorLabel"></span><button class="lock" data-lock="color"></button></div>
+          <div class="options" id="colors"></div>
+        </div>
+      </aside>
+    </div>
+    <div class="histhead">
+      <h2>版本历史</h2><span class="count" id="count"></span><span class="hint">点选旧版，取回其中一项或整版</span>
+      <button id="export" class="subtle"><i data-icon="file"></i>导出记录</button>
+      <div class="paging"><button id="older" aria-label="更早的版本"><i data-icon="left"></i></button><button id="newer" aria-label="更新的版本"><i data-icon="right"></i></button></div>
+    </div>
+    <div id="rail" aria-label="历史版本"></div>
+  </section>
+  <section id="study" hidden aria-label="反应实验">
+    <div class="work">
+      <div class="preview">
+        <div class="art"><canvas id="trialImage" width="1200" height="800" aria-label="试次画面"></canvas></div>
+        <div class="transport">
+          <button class="action" id="trialAction">开始本轮</button>
+          <button id="abort" class="secondary" hidden>中止本轮</button>
+          <span class="shortcut">快捷键 <kbd>Space</kbd></span>
+        </div>
+      </div>
+      <aside class="panel trialpanel">
+        <div class="panelhead"><h1>反应实验</h1><span id="counter" class="state"></span></div>
+        <div class="target"><canvas id="target" width="300" height="200" aria-label="要找的海报"></canvas><div><b id="targetName"></b><p id="trialDescription"></p></div></div>
+        <div id="trialResult" role="status"></div>
+        <hr>
+        <h2>即时停止与回看</h2>
+        <table><thead><tr><th>每帧</th><th>即时命中</th><th>回看命中</th><th>中位反应</th></tr></thead><tbody id="results"></tbody></table>
+        <p>同一次操作按两个时间点评分。回看取停止前 350 ms 的画面。每种速度 3 轮，仅用于试测。</p>
+        <div class="foot"><button class="secondary" id="trialSave"><i data-icon="file"></i>导出实验 JSON</button><button class="subtle" id="again">新一组</button></div>
+      </aside>
+    </div>
+  </section>
+  <section id="reference" hidden aria-label="指代实验">
+    <div class="work">
+      <div class="preview">
+        <div class="art" id="refArt"><canvas id="refImage" width="1200" height="800" aria-label="目标预览"></canvas></div>
+        <div id="refReview" class="panel" hidden>
+          <div class="panelhead"><h2 tabindex="-1" id="refQuestion">你刚才指的是哪一版？</h2><button class="subtle" id="refUnsure">没看到或不确定</button></div>
+          <div id="refChoices" aria-labelledby="refQuestion"></div>
+        </div>
+        <div class="transport" id="refTransport">
+          <button class="action" id="refAction"></button>
+          <button class="secondary" id="refVoiceStart"><i data-icon="mic"></i>语音开始</button>
+          <button class="secondary" id="refAbort" hidden>中止本轮</button>
+          <span id="refKey" class="shortcut">快捷键 <kbd>Space</kbd></span>
+        </div>
+        <form id="refForm" hidden>
+          <input id="refPhrase" maxlength="80" autocomplete="off" aria-label="输入指代口令">
+          <button class="bare" type="button" id="refMic" aria-label="语音口令" title="说出指令"><i data-icon="mic"></i></button>
+          <button type="submit" class="send" aria-label="提交口令"><i data-icon="up"></i></button>
+        </form>
+      </div>
+      <aside class="panel refPanel">
+        <div class="panelhead"><h1 id="refHeading">“刚才那个”是哪一版？</h1><span id="refCount" class="state"></span></div>
+        <div class="refProgress" id="refProgress" aria-hidden="true"></div>
+        <div id="refTask">
+          <h2 id="refTarget"></h2>
+          <p id="refHint"></p>
+        </div>
+        <div class="note" role="status" id="refMessage"></div>
+        <div id="refReport">
+          <div class="panelhead"><h2>四种判断</h2><button class="subtle" id="refDetails" disabled><i data-icon="timer"></i>查看回放</button></div>
+          <table aria-label="各方法的统计结果">
+            <thead><tr><th>定位方式</th><th>命中</th><th>误改</th><th>修正用时</th></tr></thead>
+            <tbody id="refStats"></tbody>
+          </table>
+          <p id="refLegend">按同一条轨迹复算。缺少时间或未出现的帧不进入命中率分母。</p>
+        </div>
+        <div class="foot">
+          <button class="secondary" id="refSave" disabled><i data-icon="file"></i>导出实验 JSON</button>
+          <button class="subtle" id="refOpen" title="在本地核对已导出的记录">读取回放</button>
+          <input type="file" id="refFile" accept=".json,application/json" hidden>
+          <button class="subtle" id="refAgain">新一组</button>
+        </div>
+      </aside>
+    </div>
+    <details id="refInfo">
+      <summary>试测说明与数据使用</summary>
+      <p>8 轮自测，可以随时中止。部分画面会快速切换。开始前请确认你愿意参与。每轮先记住目标，看到它就按空格、点口令按钮、打字或说出提示中的口令。之后请独立选出你所指的版本。没有把握时选“不确定”。</p>
+      <p>每种方法各有两轮用于实际核对。命中按确认的版本计算。误改指改动了任务以外的属性。修正用时只统计看到错误预览后按下修正按钮的时间，显示中位数。没有修正记录时显示横线。</p>
+      <p>仅此页面暂存计划、帧时间、输入方式、请求字段、确认和修正记录。导出不含口令原文或录音。可选语音识别可能将声音发送给浏览器服务商。刷新即清空页面记录，下载的文件由你自行保管或删除。</p>
+    </details>
+  </section>
+  <footer><span>Beyond GUI &nbsp;/&nbsp; v0.2.0</span><a id="offline" download="Beyond-GUI-v0.2.0.html" hidden>下载离线版</a><span>会话仅保留在当前页面，刷新前请导出</span></footer>
+</main>
+<dialog id="compare" aria-labelledby="compareTitle">
+  <div class="panelhead"><h2 id="compareTitle">你指的是哪一版？</h2><button class="bare" data-close aria-label="取消选择"><i data-icon="x"></i></button></div>
+  <p id="compareHint"></p>
+  <div id="compareOptions"></div>
+</dialog>
+<dialog id="replay" aria-labelledby="replayTitle">
+  <div class="panelhead"><h2 id="replayTitle">逐帧回放</h2><button class="bare" data-close aria-label="关闭回放"><i data-icon="x"></i></button></div>
+  <div class="panelhead replayPick"><label for="replayRound">选择轮次</label><select id="replayRound"></select></div>
+  <div id="replayFrames" aria-label="已显示的版本"></div>
+  <p id="replayText"></p>
+  <div id="replayControls">
+    <div id="timeStrip" aria-hidden="true"></div>
+    <div id="timeLegend"><span id="timeStart"></span><span id="timeLook"></span><span id="timeFinal"></span></div>
+    <div class="panelhead"><label for="replayOffset">试调回看时间</label><output id="replayMs" for="replayOffset"></output></div>
+    <input type="range" min="0" max="2000" step="10" value="350" id="replayOffset">
+    <table aria-label="本轮每种方法的回放结果"><thead><tr><th>定位方式</th><th>版本</th><th>命中</th><th>误改</th></tr></thead><tbody id="replayStats"></tbody></table>
+  </div>
+  <p id="replayTimes"></p>
+  <p>时间以首帧为零点。试调仅改变这里的回放，原始数据和实验统计保持不变。</p>
+</dialog>
+<dialog id="choose">
+  <div class="panelhead"><h2 id="oldName"></h2><button class="bare" data-close aria-label="关闭"><i data-icon="x"></i></button></div>
+  <canvas id="oldCanvas" width="780" height="520" aria-label="选中的版本"></canvas>
+  <p id="oldInfo"></p>
+  <div class="take"><button class="secondary" data-take="shape"></button><button class="secondary" data-take="color"></button><button class="dark" data-take="all">恢复整版</button></div>
+</dialog>
+<dialog id="guide">
+  <div class="panelhead"><h2>试试这样操作</h2><button class="bare" data-close aria-label="关闭"><i data-icon="x"></i></button></div>
+  <h3>01 &nbsp; 边看边选</h3>
+  <p>按空格开始或暂停试稿，用 → 换一版。锁定图形后，只会自动切换配色。修改标题后按回车保存。节奏创作中，试听和自动切换可以单独控制。</p>
+  <h3>02 &nbsp; 用中文插话</h3>
+  <p>试试“用刚才的图形”，并排预览两个可能的结果。也可以直接说“暂停”“回到第 2 版”“用上一版的图形，保留现在的配色”“只换音色”。点历史缩略图也能组合版本。</p>
+  <h3>03 &nbsp; 做一次试测</h3>
+  <p>切换到反应实验，记住目标图形。开始后再次按空格或点停止，看看你选中了哪一帧。中途切换窗口会中止本轮。</p>
+  <h3>04 &nbsp; 看看“刚才”是哪一版</h3>
+  <p>进入指代实验。看到指定的图形、配色或整版后发出口令，然后亲自选出所指的画面。点“查看回放”可以调整回看时间，比较不同判断。</p>
+  <hr>
+  <p>创作操作在浏览器内完成。麦克风可选，识别服务由浏览器提供，可能联网。导出包含标题和指令文字，不含录音。</p>
+</dialog>
+<dialog id="voiceInfo">
+  <div class="panelhead"><h2>语音指令</h2><button class="bare" data-close aria-label="关闭"><i data-icon="x"></i></button></div>
+  <p>每次点击只听一句。浏览器的语音识别服务可能会把音频发送给其服务商。应用本身不保存录音。也可以一直使用键盘。</p>
+  <button class="dark" id="allow">开启本次识别</button>
+</dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script>
+(() => {
+  const paths = {
+    layers:'m12 3 10 5-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5',
+    poster:'M4 3h16v18H4z M4 16l6-6 4 4 2-2 4 4 M15 7h1',
+    sound:'M3 10v4 M7.5 5v14 M12 2v20 M16.5 7v10 M21 10v4',
+    timer:'M9 2h6 M12 2v3 M18 7l2-2 M12 13l3-4 M20 13a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+    help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 5 2.25Q12 12.5 12 14 M12 17v.1',
+    next:'M5 4l12 8-12 8zM19 4v16',
+    download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+    up:'M12 20V4m-7 7 7-7 7 7',
+    mic:'M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0zM5 11v1a7 7 0 1 0 14 0v-1m-7 8v3',
+    file:'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4',
+    left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',x:'M6 6l12 12M6 18 18 6',
+    lock:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3',
+    unlock:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0',
+    go:'M4 12h16M13 5l7 7-7 7',play:'M5 3v18l15-9z',pause:'M6 4h4v16H6zM14 4h4v16h-4z',
+    check:'M5 12l5 5L20 7',volume:'M3 9h4l5-5v16l-5-5H3zM15 8q4 4 0 8M18 5q7 7 0 14'
+  };
+  globalThis.BGIcon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="' +
+    (['play','pause'].includes(name) ? 'currentColor' : 'none') + '"><path d="' + paths[name] + '"/></svg>';
+  document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=BGIcon(el.dataset.icon));
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+  // 只追加快照，旧版序号永远指向同一状态。
+  function create({initial, shapes, colors, random = Math.random, clock = () => performance.now()}) {
+    if (shapes.length < 2 || colors.length < 2 || !initial.length) throw new RangeError('缺少候选项');
+    const states = [], events = [];
+    let locked = {shape:false, color:false};
+    const now = () => states.at(-1);
+    const record = (kind, data={}) => events.push(Object.freeze({...data, kind, at:clock(), version:now()?.id}));
+    function apply(patch, reason='manual', source=null) {
+      const last = now();
+      const {shape,color,title} = {...last, ...patch};
+      if (![shape,color].every(Number.isInteger) || !shapes[shape] || !colors[color] || typeof title !== 'string')
+        throw new RangeError('快照参数无效');
+      if (last && shape===last.shape && color===last.color && title===last.title) {
+        record('unchanged',{reason,source}); return false;
+      }
+      const state = Object.freeze({id:states.length+1, shape,color,title,at:clock(),reason,source});
+      states.push(state);
+      record('snapshot',{reason,source});
+      return true;
+    }
+    function restore(index, key='all') {
+      const src=states[index];
+      if (!src || !['all','shape','color'].includes(key)) throw new RangeError('历史索引或字段无效');
+      return apply(key==='all' ? src : {[key]:src[key]}, 'restore:'+key, src.id);
+    }
+    function configure(next) {
+      locked = {shape:!!next.shape, color:!!next.color};
+      record('locks',locked);
+    }
+    function next() {
+      const choose = (item,n) => (item + 1 + Math.floor(random()*(n-1)))%n;
+      const {shape,color} = now();
+      return apply({
+        shape:locked.shape ? shape : choose(shape,shapes.length),
+        color:locked.color ? color : choose(color,colors.length)
+      },'explore');
+    }
+    function at(time) {
+      let lo=0, hi=states.length;
+      while(lo<hi){
+        const mid=(lo+hi)>>>1;
+        if(states[mid].at<=time) lo=mid+1; else hi=mid;
+      }
+      return Math.max(0,lo-1);
+    }
+    initial.forEach(s=>apply(s,'example'));
+    return {
+      now, apply, restore, next, configure, record, at,
+      get locked(){return {...locked}},
+      get history(){return states.slice()},
+      get size(){return states.length},
+      snapshot:i=>states[i],
+      dump:()=>({shapes:[...shapes],colors:[...colors],history:states.slice(),events:events.slice()})
+    };
+  }
+  globalThis.BGHistory = {create};
+})();
+
+</script>
+<script>
+;(() => {
+  'use strict';
+  const shapes = Object.freeze(['折扇', '圆环', '波浪', '螺旋', '沙漏']);
+  const colors = Object.freeze(['冰蓝', '橙红', '荧光绿', '粉紫', '金黄']);
+  const inks = ['#6edaff', '#ff542a', '#bcff29', '#ed99ff', '#ffcc27'];
+  const ink = '#090b0c', paper = '#f6f5ee';
+  const { PI, sin, cos } = Math;
+  const tau = 2 * PI;
+
+  // 按可见字形适配单行标题
+  function lettering(g, text, x, y, width, height, mono = false) {
+    g.save();
+    g.font = mono ? 'bold 90px "SFMono-Regular", Consolas, "DejaVu Sans Mono", monospace'
+      : '900 200px "Arial Black", Impact, "DejaVu Sans", "Noto Sans CJK SC", sans-serif';
+    const m = g.measureText(text);
+    const ascent = m.actualBoundingBoxAscent || (mono ? 66 : 148);
+    const h = ascent + (m.actualBoundingBoxDescent || 0);
+    const left = m.actualBoundingBoxLeft || 0;
+    const right = m.actualBoundingBoxRight || m.width;
+    const w = Math.max(left + (right < m.width * 0.9 ? m.width : right), 1);
+    const sx = Math.min(width / w, height / h * 1.65);
+    g.translate(x + (width - w * sx) / 2, y);
+    g.scale(sx, height / h);
+    g.fillText(text, left, ascent);
+    g.restore();
+  }
+
+  // 分层投影截面
+  function section(shape, t) {
+    const a = t * tau;
+    if (shape === 0) {
+      const phi = (t - 0.5) * 2.82;
+      return [255 * sin(phi), 220 - 250 * cos(phi), 250, 53 + 35 * sin(5 * a), phi - PI / 2, t];
+    }
+    if (shape === 1) {
+      return [350 * cos(a), 142 * sin(a) - 72 * cos(a) + 48 * sin(2 * a),
+        150 + 44 * cos(3 * a), 80 + 23 * sin(3 * a), a + 0.9 * sin(2 * a) + 0.3, sin(a)];
+    }
+    if (shape === 2) {
+      return [960 * (t - 0.5), 120 * sin(1.65 * a - 0.65) + 12 * cos(4 * a),
+        128 + 64 * sin(1.65 * a), 63 + 12 * sin(2 * a), 1.75 + 0.77 * cos(1.65 * a), t];
+    }
+    if (shape === 3) {
+      const r = 0.03 + 0.97 * t, b = 2.32 * a - 0.48;
+      return [375 * r * cos(b), 196 * r * sin(b), 24 + 51 * r, 9 + 24 * r, b + 0.77, t];
+    }
+    const u = t * 2 - 1;
+    return [45 * sin(a), 218 * u, 52 + 310 * (u * u), 36 + 21 * u * u, 0.16 * cos(a), t];
+  }
+
+  function sculpture(g, shape, color) {
+    const coils = [];
+    const count = [89, 216, 137, 206, 95][shape];
+    let x1 = Infinity, x2 = -Infinity, y1 = Infinity, y2 = -Infinity;
+    for (let i = 0; i < count; i++) {
+      const [x, y, rx, ry, angle, z] = section(shape, i / (count - 1));
+      const dx = Math.hypot(rx * cos(angle), ry * sin(angle));
+      const dy = Math.hypot(rx * sin(angle), ry * cos(angle));
+      x1 = Math.min(x1, x - dx); x2 = Math.max(x2, x + dx);
+      y1 = Math.min(y1, y - dy); y2 = Math.max(y2, y + dy);
+      coils.push({x, y, rx, ry, angle, z});
+    }
+    g.save();
+    g.translate(720, 364);
+    g.scale([968, 1062, 1160, 950, 900][shape] / (x2 - x1), 514 / (y2 - y1));
+    g.translate(-(x1 + x2) / 2, -(y1 + y2) / 2);
+    g.strokeStyle = color;
+    g.fillStyle = ink;
+    g.lineWidth = 3;
+    for (const p of coils.sort((a,b) => a.z - b.z)) {
+      g.beginPath();
+      g.ellipse(p.x, p.y, p.rx, p.ry, p.angle, 0, tau);
+      g.globalAlpha = shape === 1 ? 0.065 : 0.23;
+      g.fill();
+      g.globalAlpha = 0.97;
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  function furniture(g, shape, tone) {
+    g.fillStyle = tone;
+    g.save();
+    g.transform(1,0,-0.48,1,0,0);
+    for (let i = 0; i < 3; i++) g.fillRect(83 + i * 24, 42, 16, 34);
+    g.restore();
+    lettering(g, 'SZX   NIGHT SERIES', 160, 45, 357, 27, true);
+    lettering(g, 'VOL. 03', 1220, 45, 161, 27, true);
+    g.fillRect(58, 875, 1324, 2);
+    lettering(g, 'HARD TECHNO', 58, 898, 248, 24, true);
+    lettering(g, 'SHENZHEN   /   23:00', 970, 898, 412, 24, true);
+    for (const x of [58, 1382]) {
+      for (const y of [123, 365, 606]) {
+        g.fillRect(x - 9, y - 1, 18, 2);
+        g.fillRect(x - 1, y - 9, 2, 18);
+      }
+    }
+    // 频谱与版次标记
+    for (let i = -22; i <= 22; i++) {
+      const h = 3 + 12 * Math.abs(cos(0.26 * i) * sin(3 * i + shape)) + 4 * cos(0.42 * i);
+      g.fillRect(718 + 5 * i, 910 - h, 3, 2 * h);
+    }
+    for (let i = 0; i < 5; i++) {
+      g.globalAlpha = shape === i ? 1 : 0.28;
+      g.fillRect(650 + 29 * i, 54, 22, 8);
+    }
+    g.globalAlpha = 1;
+  }
+
+  function draw(canvas, { shape = 1, color = 2, title = 'PHASE SHIFT' } = {}) {
+    if (!Number.isInteger(shape) || !shapes[shape]) shape = 1;
+    if (!Number.isInteger(color) || !inks[color]) color = 2;
+    const g = canvas.getContext('2d');
+    const text = String(title ?? '').trim().replace(/\s+/gu, ' ') || 'PHASE SHIFT';
+    g.save();
+    try {
+      g.setTransform(canvas.width / 1440, 0, 0, canvas.height / 960, 0, 0);
+      g.globalAlpha = 1;
+      g.fillStyle = ink;
+      g.fillRect(0, 0, 1440, 960);
+      g.textAlign = 'left';
+      g.textBaseline = 'alphabetic';
+      furniture(g, shape, inks[color]);
+      sculpture(g, shape, inks[color]);
+      g.fillStyle = paper;
+      lettering(g, text, 58, 659, 1324, 182);
+    } finally {
+      g.restore();
+    }
+  }
+
+  globalThis.BGPoster = Object.freeze({ draw, shapes, colors });
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const patterns = Object.freeze(['直拍', '切分', '碎拍', '疾驰', '回旋']);
+  const tones = Object.freeze(['冰晶', '熔岩', '酸性', '霓虹', '琥珀']);
+  const names = ['PULSE', 'OFFSET', 'BREAKS', 'DRIVE', 'ORBIT'];
+  const presets = ['ICE', 'LAVA', 'ACID', 'NEON', 'AMBER'];
+  const inks = ['#6edaff', '#ff542a', '#bcff29', '#ed99ff', '#ffcc27'];
+  const lanes = ['KICK', 'CLAP', 'HATS', 'BASS', 'SYNTH'];
+  // 前三行表示力度，后两行表示相对 F 的半音数
+  const scores = [
+    ['9...9...9...9...', '....8.......9...', '2.83.2842.83.294', '..0...0...0...03', 'c......7..a...7.'],
+    ['9..69...9..79...', '....9..3....8...', '2.82.395.384.382', '..0..3.0..7..0.3', '...7..c....3..a.'],
+    ['9.....8...9..6..', '....9....3..9...', '7.326.831.735.83', '..0..0.3...7..0.', '..c....f..a....7'],
+    ['9...9..59...9..7', '....8......39.3.', '5394638453946394', '.000.033.000.733', '.c.7..3..a.7..0.'],
+    ['9...9...9..69...', '....7..4....9..3', '.386..83.385..93', '..0..7..3.0..c.7', '0..7..c..f..a..7']
+  ];
+  const BPM = 144, RATE = 28800, BAR = 240 / BPM;
+  const N = Math.round(BAR * RATE), TAU = 2 * Math.PI;
+  const cache = new Map();
+  const valid = n => Number.isInteger(n) && n >= 0 && n < 5 ? n : 0;
+  const index = ({shape, color}) => valid(shape) * 5 + valid(color);
+
+  // 以固定种子合成一小节，尾音和延迟跨越小节边界
+  function render(key) {
+    if (cache.has(key)) return cache.get(key);
+    const p = Math.floor(key / 5), c = key % 5;
+    const l = new Float32Array(N), r = new Float32Array(N);
+    const drive = [1.42, 3.1, 2.15, 1.65, 1.35][c];
+    const decay = [0.078, 0.049, 0.064, 0.115, 0.085][c];
+    let seed = 5588;
+    const noise = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 2147483648 - 1);
+    const swing = [0.016, 0.1, 0.08, 0.03, 0.055][p];
+    for (const [lane, row] of scores[p].entries()) {
+      for (let step = 0; step < 16; step++) {
+        if (row[step] === '.') continue;
+        const value = parseInt(row[step], 16);
+        const start = Math.round((step + (step % 2) * swing) * N / 16);
+        const f = 43.65353 * Math.pow(2, value / 12);
+        const open = value >= 8;
+        const len = Math.round(RATE * [0.34, 0.18, open ? 0.145 : 0.048, 0.137, 0.36][lane]);
+        let last = 0, low = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i / RATE, k = (start + i) % N;
+          const env = Math.min(1, i / (lane === 0 ? 8 : 38), (len - i) / 185);
+          const a = TAU * f * t;
+          let y = 0;
+          if (lane === 0) {
+            const pitch = TAU * (48 * t + 3.85 * (1 - Math.exp(-t * 62)) + 0.36 * (1 - Math.exp(-t * 1100)));
+            y = 0.67 * Math.tanh(drive * Math.sin(pitch)) * Math.exp(-t * 9);
+            y += 0.085 * noise() * Math.exp(-t * 470);
+          } else if (lane === 1) {
+            low += (noise() - low) * 0.68;
+            const snap = t < 0.032 ? Math.exp(-240 * (t % 0.011)) : 0;
+            y = (low - last * 0.55) * (0.42 * snap + 0.35 * Math.exp(-t * 21));
+            last = low;
+          } else if (lane === 2) {
+            const n = noise();
+            y = (n - last) * 0.11 * Math.exp(-t * (open ? 29 : 84));
+            last = n;
+          } else if (lane === 3) {
+            const filter = Math.exp(-t * 24);
+            const harmonic = Math.sin(a * 2) * 0.48 + filter * Math.sin(3 * a) * 0.3;
+            y = 0.35 * Math.tanh(drive * (Math.sin(a) + harmonic)) * Math.exp(-t * 10);
+          } else {
+            const x = a * 4, mod = Math.exp(-t * 20);
+            if (c === 0) y = Math.sin(x + 2.3 * mod * Math.sin(x * 3.002));
+            if (c === 1) y = Math.tanh(3 * Math.sin(x + mod * Math.sin(x * 2)));
+            if (c === 2) y = Math.sin(x + 3.2 * mod * Math.sin(x * 2)) + 0.28 * Math.sin(x * 3);
+            if (c === 3) y = 0.65 * Math.sin(x * 1.006) + 0.5 * Math.sin(x * 1.5);
+            if (c === 4) y = 0.7 * Math.sin(x) + 0.52 * Math.sin(x * 1.498) + 0.21 * Math.sin(2 * x);
+            y *= 0.175 * Math.exp(-t / decay);
+          }
+          y *= env * (lane < 3 ? value / 9 : 1);
+          const pan = lane === 2 ? 0.15 * (step % 2 ? 1 : -1) : 0;
+          l[k] += y * (1 - pan);
+          r[k] += y * (1 + pan);
+          if (lane === 4) {
+            r[(k + 3 * N / 16) % N] += y * 0.32;
+            l[(k + 6 * N / 16) % N] += y * 0.19;
+          }
+        }
+      }
+    }
+    const peaks = new Float32Array(160);
+    for (let i = 0; i < N; i++) {
+      l[i] = 0.4 * Math.tanh(l[i] * 1.55);
+      r[i] = 0.4 * Math.tanh(r[i] * 1.55);
+      const j = Math.floor(i * peaks.length / N);
+      peaks[j] = Math.max(peaks[j], Math.abs(l[i]), Math.abs(r[i]));
+    }
+    const bar = {l, r, peaks};
+    cache.set(key, bar);
+    return bar;
+  }
+
+  // 换音色时保持节拍相位，短淡变消除爆音
+  function fade(voice, now) {
+    if (!voice) return;
+    const gain = voice.gain.gain;
+    const when = Math.max(now, voice.start);
+    if (typeof gain.cancelAndHoldAtTime === 'function') gain.cancelAndHoldAtTime(when);
+    else {
+      gain.cancelScheduledValues(when);
+      gain.linearRampToValueAtTime(Math.min(1, (when - voice.start) / 0.018), when);
+    }
+    gain.linearRampToValueAtTime(0, when + 0.018);
+    voice.source.stop(when + 0.02);
+  }
+
+  function switchBar(session) {
+    if (session.voice?.key === session.key) return;
+    const {ctx, key} = session;
+    const bar = render(key);
+    const buffer = ctx.createBuffer(2, N, RATE);
+    buffer.getChannelData(0).set(bar.l);
+    buffer.getChannelData(1).set(bar.r);
+    const source = ctx.createBufferSource(), gain = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    const start = ctx.currentTime + 0.006;
+    if (session.origin == null) session.origin = start;
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(1, start + 0.018);
+    source.onended = () => { source.disconnect(); gain.disconnect(); };
+    source.start(start, (start - session.origin) % BAR);
+    fade(session.voice, start);
+    session.voice = {key, source, gain, start};
+  }
+
+  function create() {
+    let current;
+    function stop() {
+      const old = current;
+      if (!old) return;
+      current = null;
+      old.cancel?.();
+      if (old.voice && old.ctx.state === 'running') {
+        fade(old.voice, old.ctx.currentTime);
+        setTimeout(() => old.ctx.close().catch(() => {}), 50);
+      } else if (old.ctx.state !== 'closed') {
+        old.ctx.close().catch(() => {});
+      }
+    }
+    function update(state) {
+      if (!current) return;
+      current.key = index(state);
+      if (current.voice) switchBar(current);
+    }
+    async function start(session) {
+      const cancelled = new Promise(resolve => { session.cancel = resolve; });
+      try {
+        await Promise.race([session.ctx.resume(), cancelled]);
+        if (current === session) switchBar(session);
+      } catch (error) {
+        if (current !== session) return;
+        stop();
+        throw error;
+      } finally {
+        session.pending = null;
+        session.cancel = null;
+      }
+    }
+    async function play(state) {
+      if (current) {
+        update(state);
+        if (current.pending || current.ctx.state === 'running') return current.pending;
+      } else {
+        const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
+        if (!Audio) throw new Error('当前浏览器不支持 Web Audio。');
+        current = {ctx: new Audio(), key: index(state)};
+      }
+      const session = current;
+      session.pending = start(session);
+      return session.pending;
+    }
+    function phase() {
+      return current?.voice ? Math.max(0, (current.ctx.currentTime - current.origin) / BAR) % 1 : -1;
+    }
+    return {play, stop, update, phase};
+  }
+
+  // 波形与步进灯共用同一份乐谱
+  function draw(canvas, state, phase = -1) {
+    const g = canvas.getContext('2d');
+    const key = index(state), p = Math.floor(key / 5), c = key % 5;
+    const ink = inks[c], {peaks} = render(key);
+    const head = phase < 0 ? -1 : phase % 1;
+    const active = Math.floor(head * 16);
+    g.save();
+    g.setTransform(canvas.width / 1440, 0, 0, canvas.height / 960, 0, 0);
+    const rect = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+    const text = (str, x, y, size, color, weight = 600) => {
+      g.font = weight + ' ' + size + 'px Arial, "DejaVu Sans", sans-serif';
+      g.fillStyle = color;
+      g.fillText(str, x, y);
+    };
+    rect(0, 0, 1440, 960, '#101214');
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+    text(names[p], 56, 113, 82, '#f6f6f0', 900);
+    const mark = 76 + g.measureText(names[p]).width;
+    text('/ ' + presets[c], mark, 113, 82, ink, 900);
+    g.textAlign = 'right';
+    text(BPM + ' BPM', 1380, 110, 45, '#bec3c4');
+    g.textAlign = 'left';
+    for (let j = 0; j < 5; j++) rect(60 + 330 * j, 170, 2, 208, '#383d40');
+    rect(60, 273, 1320, 2, '#383d40');
+    for (let j = 0; j < peaks.length; j++) {
+      const h = 7 + 198 * peaks[j];
+      rect(61 + j * 8.25, 274 - h / 2, 5.6, h, (head < 0 || j <= head * peaks.length) ? ink : ink + '65');
+    }
+    if (head >= 0) rect(60 + 1320 * head, 170, 4, 208, '#fff');
+    rect(60, 421, 1320, 2, '#393b3e');
+    for (let s = 0; s < 16; s++) {
+      const x = 247 + 71.3 * s;
+      const on = s === active;
+      rect(x, 463, 61, 9, on ? '#fff' : (s % 4 ? '#32373a' : ink));
+      for (let i = 0; i < lanes.length; i++) {
+        const v = scores[p][i][s];
+        const y = 495 + i * 84;
+        const off = (s >> 2) % 2 ? '#282b2e' : '#323539';
+        const hit = i < 3 && +v < 7 ? ink + '99' : ink;
+        const color = v === '.' ? (on ? '#545b60' : off) : (on ? '#fff' : hit);
+        g.fillStyle = color;
+        if (typeof g.roundRect === 'function') {
+          g.beginPath();
+          g.roundRect(x, y, 61, 66, 7);
+          g.fill();
+        } else rect(x, y, 61, 66, color);
+      }
+    }
+    for (let i = 0; i < lanes.length; i++) text(lanes[i], 58, 543 + 84 * i, 41, '#cbd0d0');
+    g.restore();
+  }
+  // 直接导出与试听共用的立体声循环，不需要音频设备或麦克风。
+  function wav(state) {
+    const {l,r} = render(index(state));
+    const data = new ArrayBuffer(44 + 4*N), out = new DataView(data);
+    const tag = (at, text) => [...text].forEach((c,i) => out.setUint8(at+i,c.charCodeAt(0)));
+    const u32 = (at,n) => out.setUint32(at,n,true);
+    const u16 = (at,n) => out.setUint16(at,n,true);
+    tag(0,'RIFF'); u32(4,data.byteLength-8); tag(8,'WAVE'); tag(12,'fmt ');
+    u32(16,16); u16(20,1); u16(22,2); u32(24,RATE); u32(28,4*RATE); u16(32,4); u16(34,16);
+    tag(36,'data'); u32(40,4*N);
+    for(let i=0; i<N; ++i) {
+      out.setInt16(44+4*i,Math.round(l[i]*32767),true);
+      out.setInt16(46+4*i,Math.round(r[i]*32767),true);
+    }
+    return data;
+  }
+
+  globalThis.BGMusic = Object.freeze({patterns, tones, create, draw, wav});
+})();
+
+</script>
+<script>
+// 将中文口令转为可检查的本地操作，未识别的内容保持原样。
+(() => {
+  'use strict';
+
+  const fields = new Map([
+    ...['图形', '形状', '图案', '构图', '节奏', '节拍', '鼓点'].map(key => [key, 'shape']),
+    ...['配色', '颜色', '色彩', '音色'].map(key => [key, 'color'])
+  ]);
+  const pause = /^(?:停|停下|暂停|停止|等一下|等下|停一停|就这版|就这个|别动)(?:一下|吧)?$/;
+  const play = /^(?:开始|继续|恢复|自动|连续)(?:试稿|试听|探索|播放|换稿|换|切换)?$/;
+  const next = /^(?:换一个|换一版|换一张|下一个|下一版|下一张|再来一版|再来一个|再试一个|再试一版)$/;
+  const other = key => key === 'shape' ? 'color' : 'shape';
+  const unknown = (message = '没听懂，请试试“暂停”或“回到上一版”。') => ({ type: 'unknown', message });
+  const conflict = () => unknown('指令有冲突，请一次选择一种改法。');
+  function normalize(text) {
+    const s=text.normalize('NFKC').replace(/\s+/g, '')
+      .replace(/^(?:请|麻烦)?(?:帮我|给我)?/, '').replace(/[。.!！?？,]+$/, '')
+      .replace(/^(?:我想要|我要|我想用|我说的是|只用|只要|只恢复)(?=刚才|刚刚|上|第)/, '用')
+      .replace(/吧$/, '');
+    // “刚才那个，保留配色”只取回图形，不能连标题一起覆盖。
+    return s.replace(/^((?:用|要|就|回到|换回)?(?:刚才|刚刚)(?:那一?个|那一?版|那张)?)，?,?但?(?:(保留|保持)(?:现在的?|当前的?)?)?(.+?)(不变|别动|不动)?$/,
+      (full,ref,keep,key,fixed)=>{
+        if(!(keep||fixed)||!fields.has(key))return full;
+        return ref+'的'+(fields.get(key)==='shape'?'配色':'图形');
+      });
+  }
+
+  // 实验只接受指代类口令，明确的版本号和命名组合仍按原规则直接执行。
+  function pointing(text) {
+    if (typeof text !== 'string' || text.length > 300) return null;
+    const body = normalize(text).replace(/^(?:停|等一下|暂停)[,!。]*/, '');
+    const m = /^(?:回到|退回到?|恢复到?|换回|换成|使用|用|要|选|就)?(?:刚刚|刚才)(?:那个|那版|那张|那一个|那一版)?的?(.*?)(?:吧)?$/.exec(body);
+    if (!m) return null;
+    if (!m[1]) return 'all';
+    const [key,keep,...rest] = m[1].split(',');
+    if (rest.length || !fields.has(key)) return null;
+    if (keep) {
+      const fixed = keep.replace(/^(?:保持|保留)?(?:现在的|当前的)?/, '').replace(/(?:不变|别动|不动)$/, '');
+      if (!/^(?:保持|保留)|(?:不变|别动|不动)$/.test(keep) || fields.get(fixed) !== other(fields.get(key))) return null;
+    }
+    return fields.get(key);
+  }
+
+  // 支持数字和常用中文序数。
+  function number(value) {
+    if (/^\d+$/.test(value)) return Number(value);
+    const digits = '零一二三四五六七八九';
+    const s = value.replace('两', '二');
+    if (s.length === 1 && digits.includes(s)) return digits.indexOf(s);
+    const tens = /^([一二三四五六七八九]?)十([一二三四五六七八九]?)$/.exec(s);
+    return tens ? 10 * (digits.indexOf(tens[1]) || 1) + digits.indexOf(tens[2]) : NaN;
+  }
+
+  // 以开始说话时的画面定位，禁止指向之后的新版本。
+  function reference(body, anchor) {
+    const m = /^(?:(第|前)([零一二三四五六七八九十两\d]+)(?:版|张|个)|最开始|最初|初始版?|上一?版|上一个|上一张|上上版|上上一版|刚才|刚刚|之前)(?:那个|那版|那张)?的?/.exec(body);
+    if (!m) return null;
+    let index;
+    if (m[1]) {
+      const n = number(m[2]);
+      index = !(n > 0) ? NaN : m[1] === '第' ? n - 1 : anchor - n;
+    } else if (/^(最|初)/.test(m[0])) index = 0;
+    else index = anchor - (m[0].startsWith('上上') ? 2 : 1);
+    return { index, rest: body.slice(m[0].length), ordinal: !!m[1] };
+  }
+
+  function parse(text, context = {}) {
+    if (typeof text !== 'string' || text.length > 300) return unknown();
+    const { shapes = [], colors = [], history = [], anchor = history.length - 1 } = context;
+    const speech = normalize(text).replace(/(刚才|刚刚)那一(个|版)/g, '$1那$2')
+      .replace(/^就(?=刚才|刚刚)/, '');
+    if (pause.test(speech)) return { type: 'pause' };
+    if (play.test(speech)) return { type: 'play', mode: 'both' };
+    if (next.test(speech)) return { type: 'next' };
+
+    const parts = speech.replace(/(.)(保留|保持|锁住|只换)/g, '$1,$2')
+      .split(/(?:[,。!、;]|然后|以及|和|但)+/).filter(Boolean);
+    if (parts.length && parts.every(item => pause.test(item))) return { type: 'pause' };
+    while (parts.length > 1 && pause.test(parts[0])) parts.shift();
+    const patch = {};
+    const sources = new Set();
+    let keep, mode;
+    for (const raw of parts) {
+      // “颜色用现在的”和“现在的颜色”含义相同。
+      const part = raw.replace(/^(.+?)用(.+?)的?$/, (s, name, when) =>
+        fields.has(name) && (reference(when, anchor) || /^(现在|当前|这版)$/.test(when))
+          ? when + '的' + name : s)
+        .replace(/^保留(?=刚才|刚刚|上|第|最初|最开始|之前)/, '用');
+      const fixed = /^(?:锁住|锁定|固定|保留|保持)(?:现在的?|当前的?|这版的?)?(.+?)(?:不变|不动)?$/.exec(part)
+        || /^(?:现在|当前|这版)的?(.+)$/.exec(part)
+        || /^(.+?)(?:不变|不动|别动)$/.exec(part);
+      const explore = /^(?:继续)?(?:只换|只改|只调|只切换|只试|换|试)(.+)$/.exec(part);
+      if (fixed || (explore && fields.has(explore[1]))) {
+        const key = fields.get((fixed || explore)[1]);
+        if (!key) return unknown();
+        if (fixed) {
+          if (keep && keep !== key) return conflict();
+          keep = key;
+        } else {
+          if (mode && mode !== key) return conflict();
+          mode = key;
+        }
+        continue;
+      }
+
+      const body = part.replace(/^(?:撤销|撤回|回退|退回)$/, '上一版')
+        .replace(/^(?:回到|退回到?|恢复到?|回退到?|换回|换成|切换到|改成|使用|用|要|选)/, '');
+      const ref = reference(body, anchor);
+      const value = ref ? ref.rest : body;
+      const named = [['shape', shapes.indexOf(value)], ['color', colors.indexOf(value)]]
+        .filter(([, i]) => i >= 0);
+      if (named.length > 1) return conflict();
+      if (ref && (ref.ordinal || !named.length)) {
+        if (!Number.isInteger(anchor) || !history[anchor] || !Number.isInteger(ref.index)
+          || ref.index < 0 || ref.index > anchor || !history[ref.index]) {
+          return unknown('找不到这个历史版本，请检查版本号。');
+        }
+        sources.add(ref.index);
+      }
+      if (ref && !value) {
+        if (parts.length !== 1) return conflict();
+        return { type: 'restore', source: ref.index };
+      }
+      if (!ref && !named.length) return unknown();
+      const key = named.length ? named[0][0] : fields.get(value);
+      if (!key) return unknown();
+      const index = named.length ? named[0][1] : history[ref.index][key];
+      if (ref?.ordinal && history[ref.index][key] !== index) return conflict();
+      if (!Number.isInteger(index) || index < 0 || index >= (key === 'shape' ? shapes : colors).length) return unknown();
+      if (key in patch && patch[key] !== index) return conflict();
+      patch[key] = index;
+    }
+
+    if (Object.keys(patch).length) {
+      if (mode || keep in patch) return conflict();
+      const result = { type: 'set', patch };
+      if (sources.size === 1) result.source = [...sources][0];
+      return result;
+    }
+    if (mode && mode === keep) return conflict();
+    if (mode || keep) return { type: 'play', mode: mode || other(keep) };
+    return unknown();
+  }
+
+  // 对含糊的指代比较两个解释。只给出实际效果不同的选项。
+  function choices(text, context, op = parse(text, context)) {
+    const {history, anchor = history.length - 1} = context;
+    if (!['set','restore'].includes(op.type) || op.source !== anchor - 1 || !history[anchor]) return [];
+    const exact = normalize(text).replace(/(?:刚才|刚刚)(?:那一?个|那一?版|那张)?/g, '第'+(anchor+1)+'版');
+    if (exact === normalize(text)) return [];
+    const other = parse(exact.replace(/^就(?=第)/, ''), context);
+    if (op.type !== other.type || other.source !== anchor) return [];
+    const state = action => action.type === 'restore' ? history[action.source] : {...history.at(-1), ...action.patch};
+    const a = state(op), b = state(other);
+    if (a.shape === b.shape && a.color === b.color && a.title === b.title) return [];
+    return [{op, state:a}, {op:other, state:b}];
+  }
+
+  globalThis.BGCommands = Object.freeze({ parse, pointing, choices });
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const methods = ['voice','text','keyboard','pointer','example'];
+  const time = () => performance.now();
+  function begin(method, startedAt = time()) {
+    if (!methods.includes(method)) throw new RangeError('无效的输入方式');
+    return {method, startedAt, speechAt:null, firstResultAt:null, finalAt:null, appliedAt:null, paintedAt:null};
+  }
+
+  // 语音回调只是浏览器的观测值。没有开口事件时不能用点击时间冒充。
+  function onset(input) {
+    return input.method === 'voice' ? input.speechAt : input.startedAt;
+  }
+
+  // 全站同一时刻只允许一个单句识别器。取消后到达的回调一律丢弃。
+  function voice({notify, consent, allow}) {
+    let active = null, pending = null, acknowledged = false;
+    function stop(reason = 'cancelled') {
+      pending = null;
+      const task = active;
+      if (!task) return;
+      active = null;
+      try { task.recognizer.abort(); } catch { /* 已停止 */ }
+      task.end(reason, task.input);
+    }
+    function listen(handlers) {
+      if (active) return stop();
+      const Speech = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
+      if (!Speech) return notify('此浏览器没有语音识别，请用键盘或示例按钮。');
+      if (!acknowledged) {
+        pending = handlers;
+        consent.showModal();
+        return;
+      }
+      const input = begin('voice');
+      try {
+        const r = new Speech();
+        const task = {recognizer:r, input, end:handlers.end};
+        active = task;
+        r.lang = 'zh-CN';
+        r.continuous = false;
+        r.interimResults = true;
+        r.onstart = () => { if (active === task) handlers.ready?.(input); };
+        r.onspeechstart = () => {
+          if (active !== task || input.speechAt !== null) return;
+          input.speechAt = time();
+          handlers.speech?.(input);
+        };
+        r.onresult = event => {
+          if (active !== task) return;
+          const at = time();
+          input.firstResultAt ??= at;
+          const result = event.results[event.resultIndex];
+          const text = result?.[0]?.transcript ?? '';
+          if (!result?.isFinal) return handlers.interim?.(text, input);
+          input.finalAt = at;
+          stop('final');
+          handlers.final(text, input);
+        };
+        r.onerror = () => {
+          if (active !== task) return;
+          stop('error');
+          notify('语音未识别，请检查权限或用文字指令。');
+        };
+        r.onend = () => {
+          if (active !== task) return;
+          stop('empty');
+          notify('没有听清，请重新说一句或输入文字。');
+        };
+        handlers.start(input);
+        r.start();
+      } catch {
+        stop('error');
+        notify('无法开启语音，请用文字指令。');
+      }
+    }
+    allow.onclick = () => {
+      const request = pending;
+      pending = null;
+      acknowledged = true;
+      consent.close();
+      if (request) listen(request);
+    };
+    consent.addEventListener('close', () => { if (!consent.open) pending = null; });
+    return {listen, stop, get listening(){return active !== null;}, get acknowledged(){return acknowledged;}};
+  }
+  globalThis.BGInput = Object.freeze({begin, onset, voice});
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const FAST = 250;
+  const SLOW = 750;
+  const LOOKBACK = 350;
+  const SHAPES = [0, 1, 2, 3, 4];
+
+  // 局部随机源，成对种子只交换试次顺序。
+  function plan(seed) {
+    if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) {
+      throw new RangeError('seed 应为无符号 32 位整数');
+    }
+    let state = seed >>> 1;
+    function pick(max) {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let x = Math.imul(state ^ (state >>> 15), 1 | state);
+      x ^= x + Math.imul(x ^ (x >>> 7), 61 | x);
+      return Math.floor(((x ^ (x >>> 14)) >>> 0) * max / 4294967296);
+    }
+    function shuffle(input) {
+      const a = input.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = pick(i + 1);
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    const targets = shuffle(SHAPES).slice(0, 3);
+    const slots = shuffle([2, 3, 4, 5, 6]).slice(0, 3);
+    function stream(target, intervalMs, slot) {
+      const scale = SLOW / intervalMs;
+      const sequence = [];
+      for (let i = 0; i < 9 * scale; i++) {
+        const choices = SHAPES.filter(s => s !== target && s !== sequence[i - 1]);
+        sequence.push(i === slot * scale ? target : choices[pick(choices.length)]);
+      }
+      return { intervalMs, target, sequence };
+    }
+
+    // 两种速度共享目标集合和出现时刻分布，避免连续重复同一目标。
+    const pairs = targets.map((target, i) => [
+      stream(target, FAST, slots[(i + 2) % 3]),
+      stream(target, SLOW, slots[i])
+    ]);
+    const order = [[0, 0], [1, 1], [2, 1], [1, 0], [2, 0], [0, 1]];
+    return order.map(([i, speed], index) => ({
+      id: index + 1, ...pairs[i][speed ^ (seed & 1)]
+    }));
+  }
+
+  function score(trial, onsets, stoppedAt) {
+    const { id, intervalMs, target, sequence } = trial;
+    const targetIndex = sequence.indexOf(target);
+    if (targetIndex < 0 || sequence.lastIndexOf(target) !== targetIndex) {
+      throw new RangeError('每轮应有且仅有一个目标');
+    }
+    const validTime = t => Number.isFinite(t) && t >= 0;
+    const times = Array.from(onsets);
+    if (times.length > sequence.length ||
+        times.some((t, i) => !validTime(t) || (i > 0 && t <= times[i - 1])) ||
+        (stoppedAt !== null && !validTime(stoppedAt))) {
+      throw new RangeError('显示时间应严格递增，停止时间应为非负毫秒数或 null');
+    }
+
+    // 以实际呈现时间划分左闭右开区间，保留原始精度。
+    function frameAt(t) {
+      for (let i = times.length - 1; i >= 0; i--) {
+        if (times[i] <= t) return i;
+      }
+      return null;
+    }
+
+    const selectedIndex = stoppedAt === null ? null : frameAt(stoppedAt);
+    const adjustedIndex = stoppedAt === null ? null : frameAt(stoppedAt - LOOKBACK);
+    const targetAt = times[targetIndex] ?? null;
+    const reactionMs = stoppedAt !== null && targetAt !== null && stoppedAt >= targetAt
+      ? stoppedAt - targetAt : null;
+    return {
+      id, intervalMs, target, sequence: sequence.slice(), onsets: times, stoppedAt,
+      targetIndex, targetAt, selectedIndex, adjustedIndex, lookbackMs: LOOKBACK,
+      reactionMs, hit: selectedIndex === targetIndex, adjustedHit: adjustedIndex === targetIndex,
+      status: stoppedAt === null ? 'timeout' : reactionMs === null ? 'early' : 'response'
+    };
+  }
+
+  function summarize(rows) {
+    const intervals = [...new Set(rows.map(row => row.intervalMs))].sort((a, b) => a - b);
+    return intervals.map(intervalMs => {
+      const group = rows.filter(row => row.intervalMs === intervalMs);
+      const times = group.map(row => row.reactionMs).filter(Number.isFinite).sort((a, b) => a - b);
+      const mid = Math.floor(times.length / 2);
+      const medianMs = times.length === 0 ? null : times.length % 2
+        ? times[mid] : (times[mid - 1] + times[mid]) / 2;
+      return {
+        intervalMs, n: group.length, hits: group.filter(r => r.hit).length,
+        adjustedHits: group.filter(r => r.adjustedHit).length, medianMs
+      };
+    });
+  }
+
+  globalThis.BGTrials = Object.freeze({ plan, score, summarize });
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  // 预绘制，避免图形复杂度进入计时。
+  function create({save, notify}) {
+    let seed, plan, rows, frames, raf, active=false, onsets, gapFlags, input, previous=null;
+    const canvas=$('trialImage'), ctx=canvas.getContext('2d');
+    const target=$('target'), button=$('trialAction');
+    function prepare() {
+      if(frames) return;
+      frames = BGPoster.shapes.map((_,shape)=>{
+        const c=document.createElement('canvas');
+        c.width=canvas.width; c.height=canvas.height;
+        BGPoster.draw(c,{shape,color:2,title:'PHASE SHIFT'});
+        return c;
+      });
+    }
+    function show(shape) {
+      ctx.drawImage(frames[shape],0,0);
+      canvas.setAttribute('aria-label',BGPoster.shapes[shape]+'海报');
+    }
+    function info() {
+      const trial=plan[rows.length];
+      $('counter').textContent=trial ? '第 '+trial.id+' / 6 轮' : '已完成 6 轮';
+      $('counter').classList.toggle('on',active);
+      $('abort').hidden=!active;
+      $('trialSave').disabled=active||!rows.length;
+      $('again').disabled=active;
+      button.classList.toggle('running',active);
+      button.textContent=active?'停，就这帧':trial?'开始第 '+trial.id+' 轮':'导出本组结果';
+      if(trial){
+        target.getContext('2d').drawImage(frames[trial.target],0,0,300,200);
+        $('targetName').textContent='目标 · '+BGPoster.shapes[trial.target];
+        $('trialDescription').textContent=active?'看到目标请立即停止。':'记住图形。开始后，一看到它就按空格或点停止。';
+      } else {
+        $('targetName').textContent='本组结束';
+        $('trialDescription').textContent='可以导出逐帧时间、反应时间及两种评分。';
+      }
+      const results=BGTrials.summarize(rows);
+      $('results').replaceChildren();
+      for(const ms of [250,750]){
+        const s=results.find(r=>r.intervalMs===ms);
+        const tr=document.createElement('tr');
+        for(const val of [ms+' ms',s?s.hits+'/'+s.n:'—',s?s.adjustedHits+'/'+s.n:'—',
+          s?.medianMs!=null?Math.round(s.medianMs)+' ms':'—']){
+          const td=document.createElement('td');td.textContent=val;tr.append(td);
+        }
+        $('results').append(tr);
+      }
+    }
+    function reset() {
+      seed=crypto.getRandomValues(new Uint32Array(1))[0];
+      plan=BGTrials.plan(seed); rows=[]; previous=null;
+      prepare();show(plan[0].target);info();
+      $('trialResult').textContent='当前是目标预览。每轮只有一张目标海报，中止的轮次不计分。';
+    }
+    function cancel() {
+      if(!active)return;
+      cancelAnimationFrame(raf);active=false;info();
+      show(plan[rows.length].target);
+      $('trialResult').textContent='本轮已中止，未计分。请重新记住目标。';
+    }
+    function finish(stop,method) {
+      if(!active)return;
+      active=false;cancelAnimationFrame(raf);
+      const t=plan[rows.length];
+      const row=BGTrials.score(t,onsets,stop);
+      row.input=method; row.longFrameIndices=gapFlags;
+      rows.push(row);
+      const msg=row.status==='early'?'提前停止':row.status==='timeout'?'超时':(row.hit?'即时命中':'即时未命中')+' · '+Math.round(row.reactionMs)+' ms';
+      info();
+      $('trialResult').textContent='第 '+row.id+' 轮　'+msg+'，回看'+(row.adjustedHit?'命中':'未命中')+'。'+(gapFlags.length?'本轮有延迟帧。':'');
+      if(row.selectedIndex!==null)show(t.sequence[row.selectedIndex]);
+    }
+    function tick() {
+      if(!active)return;
+      const t=plan[rows.length], now=performance.now();
+      const gap=now-onsets.at(-1);
+      if(!onsets.length||gap>=t.intervalMs-1) {
+        if(gap>t.intervalMs*1.25)gapFlags.push(onsets.length-1);
+        if(onsets.length===t.sequence.length)return finish(null,'timeout');
+        show(t.sequence[onsets.length]);
+        onsets.push(performance.now());
+      }
+      raf=requestAnimationFrame(tick);
+    }
+    function run(method='keyboard') {
+      if(active)return finish(performance.now(),method);
+      if(rows.length===6)return download();
+      active=true; onsets=[];gapFlags=[];info();
+      $('trialResult').textContent='进行中，找到目标后立即停止。';
+      raf=requestAnimationFrame(tick);
+    }
+    function download(){
+      if(active||!rows.length)return;
+      save('trials',{schema:'beyond-gui/trials/1',seed,plan,rows,shapeNames:BGPoster.shapes,
+        summary:BGTrials.summarize(rows),timeUnit:'ms since performance.timeOrigin',timeOrigin:performance.timeOrigin});
+      previous=rows.length;
+    }
+    button.onclick=e=>run(e.detail?'pointer':'keyboard');
+    $('abort').onclick=cancel;
+    $('trialSave').onclick=download;
+    $('again').onclick=()=>{
+      if(rows?.length && previous!==rows.length && !confirm('新一组会清除当前实验记录。仍要继续吗？'))return;
+      reset();notify('已准备新的一组');
+    };
+    return {run,cancel,open(){if(!plan)reset();},get running(){return active}};
+  }
+  globalThis.BGExperiment={create};
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+  // 纯函数。浏览器与命令行使用同一份计划、回放和计分逻辑。
+  const schema = 'beyond-gui/reference/1';
+  const methods = Object.freeze(['current', 'previous', 'lookback', 'start']);
+  const labels = Object.freeze({current:'提交时', previous:'上一帧', lookback:'回看 350 ms', start:'输入起点'});
+  const fields = Object.freeze({shape:'图形', color:'配色', all:'整版'});
+  const requests = Object.freeze({shape:'用刚才的图形', color:'用刚才的配色', all:'刚才那个'});
+  const lookbackMs = 350;
+  const valid = (ok, message) => { if (!ok) throw new RangeError(message); };
+  const timestamp = x => Number.isFinite(x) && x >= 0;
+  const timeBetween = (x, min, max = Infinity) => timestamp(x) && x >= min && x <= max;
+  const samePoster = (a,b) => ['shape','color','title'].every(k => a[k] === b[k]);
+  const owns = (obj,k) => typeof k === 'string' && Object.hasOwn(obj,k);
+
+  function plan(seed) {
+    valid(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff, '种子必须是无符号 32 位整数');
+    let x = seed;
+    function pick(n) {
+      x = (Math.imul(1664525,x) + 1013904223) >>> 0;
+      return Math.floor(x / 4294967296 * n);
+    }
+    function shuffle(a) {
+      for (let i=a.length-1; i>0; --i) {
+        const j = pick(i+1);
+        [a[i],a[j]] = [a[j],a[i]];
+      }
+      return a;
+    }
+    const pool = Array.from({length:25}, (_,n) => ({shape:Math.floor(n/5), color:n%5, title:'PHASE SHIFT'}));
+    const targets = shuffle(pool.slice());
+    const order = shuffle(methods.slice());
+    const tasks = ['shape','color','all','shape','color','shape','all','color'];
+    const slots = shuffle([2,3,4,5]);
+    return tasks.map((field, i) => {
+      const target = targets[i];
+      const targetIndex = slots[i%4];
+      const intervalMs = (i + Math.floor(i/4) + (seed&1)) % 2 ? 900 : 600;
+      const sequence = [];
+      const choices = pool.filter(s => field === 'all' ? s !== target : s[field] !== target[field]);
+      for (let j=0; j<9; ++j) {
+        if (j === targetIndex) { sequence.push(target); continue; }
+        const prev = sequence.at(-1);
+        const options = choices.filter(s => !sequence.includes(s)
+          && (!prev || (s.shape !== prev.shape && s.color !== prev.color))
+          && (j+1 !== targetIndex || (s.shape !== target.shape && s.color !== target.color)));
+        sequence.push(options[pick(options.length)]);
+      }
+      // 每种方法在两档速度下各展示一次，只有展示过的修正才能计时。
+      return {id:i+1, field, targetIndex, intervalMs, sequence, assigned:order[i%4]};
+    });
+  }
+
+  function frameAt(onsets, time) {
+    if (!timestamp(time)) return null;
+    for (let i=onsets.length-1; i>=0; --i) if (onsets[i] <= time) return i;
+    return null;
+  }
+
+  function predict(onsets, input, offset = lookbackMs) {
+    valid(timestamp(offset), '回看时间必须非负');
+    const final = input?.finalAt;
+    const current = frameAt(onsets, final);
+    return {
+      current, previous:current > 0 ? current-1 : null,
+      lookback:timestamp(final) ? frameAt(onsets, final-offset) : null,
+      start:timestamp(final) ? frameAt(onsets, BGInput.onset(input)) : null
+    };
+  }
+
+  function combine(base, source, field) {
+    valid(owns(fields,field) && base && source,'无效的取回操作');
+    if (field === 'all') return {shape:source.shape, color:source.color, title:source.title};
+    return {...base, [field]:source[field]};
+  }
+
+  function replay(trial, row, offset = lookbackMs) {
+    const {onsets, input, confirmedIndex, request} = row;
+    const indices = predict(onsets, input, offset);
+    const base = trial.sequence[indices.current];
+    const intended = confirmedIndex == null ? null : combine(base, trial.sequence[confirmedIndex], trial.field);
+    const predictions = {};
+    for (const method of methods) {
+      const index = indices[method];
+      const result = index === null ? null : combine(base, trial.sequence[index], request);
+      const unrelated = !result ? null : ['shape','color','title'].filter(k =>
+        trial.field !== 'all' && k !== trial.field && result[k] !== base[k]);
+      const hit = intended && result ? index === confirmedIndex : null;
+      const effectHit = intended && result ? samePoster(result, intended) : null;
+      predictions[method] = {index, result, hit, effectHit, unrelated};
+    }
+    const shown = predictions[trial.assigned];
+    // 缺失候选不能产生一条假想的修正耗时，直接应用参与者的确认。
+    return {base, intended, predictions, needsFix:!!intended && shown.index!==null && !(shown.hit && shown.effectHit)};
+  }
+
+  function validateInput(input, first, last, timeoutAt) {
+    valid(input && ['voice','text','keyboard','pointer'].includes(input.method), '输入方式无效');
+    const end = timeoutAt ?? input.finalAt;
+    valid(timeBetween(end,last) && timeBetween(input.startedAt,input.method === 'voice' ? 0 : first,end), '输入起止时间无效');
+    for (const key of ['firstResultAt','speechAt']) {
+      valid(input[key] === null || (input.method === 'voice' && timeBetween(input[key],input.startedAt,end)),
+        '识别时间无效');
+    }
+    if (timeoutAt != null) valid(['voice','text'].includes(input.method) && input.finalAt === null, '超时轮不应有提交时间');
+    else if (input.method === 'voice') valid(input.firstResultAt !== null, '缺少首次识别结果时刻');
+  }
+
+  function score(trial,row) {
+    valid(row?.id === trial.id, '轮次顺序无效');
+    const {onsets, input, request, status, confirmedIndex, choicesAt, confirmedAt, reviewAt, timeoutAt} = row;
+    valid(Array.isArray(onsets) && onsets.length > 0 && onsets.length <= trial.sequence.length &&
+      onsets.every((v,i) => timestamp(v) && (!i || v>onsets[i-1])), '逐帧时间必须严格递增');
+    const last = onsets.at(-1);
+    const delayed = onsets.some((at,i) => i>0 && at-onsets[i-1]>trial.intervalMs*1.25);
+    const common = {id:trial.id, status, delayed, intervalMs:trial.intervalMs, assigned:trial.assigned};
+    if (status === 'timeout') {
+      valid(onsets.length === trial.sequence.length && timeBetween(timeoutAt,last+trial.intervalMs-1) && request === null &&
+        [confirmedIndex, choicesAt, confirmedAt, reviewAt].every(v=>v===null), '超时记录无效');
+      if (input !== null) {
+        validateInput(input,onsets[0],last,timeoutAt);
+        valid(input.appliedAt === null && input.paintedAt === null, '超时记录不能执行动作');
+      }
+      return common;
+    }
+    valid(timeoutAt === null && owns(fields,request), '请求字段无效');
+    validateInput(input,onsets[0],last,null);
+    if (['keyboard','pointer'].includes(input.method)) valid(request===trial.field, '快捷口令与计划不符');
+    valid(timeBetween(choicesAt,input.finalAt) && timeBetween(confirmedAt,choicesAt), '独立确认时间无效');
+    if (status === 'unsure') {
+      valid([confirmedIndex,reviewAt,input.appliedAt,input.paintedAt].every(v=>v===null), '不确定轮次不能有确认版本');
+      return common;
+    }
+    valid(status === 'confirmed' && Number.isInteger(confirmedIndex) && confirmedIndex >= 0 &&
+      confirmedIndex < onsets.length, '只能确认已显示的版本');
+    const replayed = replay(trial,row);
+    valid(replayed.needsFix ? timeBetween(reviewAt,confirmedAt) : reviewAt === null, '修正预览时间无效');
+    valid(timeBetween(input.appliedAt,reviewAt ?? confirmedAt) && timeBetween(input.paintedAt,input.appliedAt),
+      '执行或绘制时间无效');
+    return {...common, ...replayed, targetMatch:confirmedIndex === trial.targetIndex,
+      confirmMs:confirmedAt-choicesAt, correctionMs:reviewAt === null ? null : input.appliedAt-reviewAt};
+  }
+
+  function median(values) {
+    if (!values.length) return null;
+    const s=values.slice().sort((a,b)=>a-b), i=Math.floor(s.length/2);
+    return s.length%2 ? s[i] : (s[i-1]+s[i])/2;
+  }
+
+  function summarize(scored) {
+    const rows = scored.filter(r=>r.status==='confirmed');
+    const stats = methods.map(method=>{
+      const all = rows.map(r=>r.predictions[method]);
+      const available = all.filter(p=>p.index !== null);
+      const fixes = rows.filter(r=>r.assigned===method && r.correctionMs !== null);
+      return {
+        method, n:rows.length, available:available.length, hits:available.filter(p=>p.hit).length,
+        effectHits:available.filter(p=>p.effectHit).length,
+        unrelated:available.filter(p=>p.unrelated.length>0).length,
+        corrections:fixes.length, medianCorrectionMs:median(fixes.map(r=>r.correctionMs))
+      };
+    });
+    return {
+      total:scored.length, confirmed:rows.length, targetMatches:rows.filter(r=>r.targetMatch).length,
+      unsure:scored.filter(r=>r.status==='unsure').length, timeouts:scored.filter(r=>r.status==='timeout').length,
+      delayed:scored.filter(r=>r.delayed).length, medianConfirmMs:median(rows.map(r=>r.confirmMs)), stats
+    };
+  }
+
+  // 允许 JSON 工具重排对象键，仍需逐项验证所有字段和数组顺序。
+  function matches(actual, expected) {
+    if(actual===expected)return true;
+    if(!actual||!expected||typeof actual!=='object'||typeof expected!=='object')return false;
+    if(Array.isArray(actual)!==Array.isArray(expected))return false;
+    const keys=Object.keys(expected);
+    return Object.keys(actual).length===keys.length && keys.every(k=>owns(actual,k)&&matches(actual[k],expected[k]));
+  }
+  function analyze(data) {
+    valid(data?.schema===schema, '请选择指代实验导出的 JSON');
+    const trials=plan(data.seed);
+    valid(matches(data.plan,trials), '实验计划与种子不符');
+    valid(Array.isArray(data.rows) && data.rows.length>0 && data.rows.length<=trials.length, '轮数无效');
+    const scored=data.rows.map((row,i) => score(trials[i],row));
+    return {scored, summary:summarize(scored)};
+  }
+
+  globalThis.BGReference=Object.freeze({schema, methods, labels, fields, requests, lookbackMs, plan,
+    frameAt, predict, combine, replay, score, summarize, analyze});
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const R = BGReference;
+  const now = () => performance.now();
+  const ms = n => n == null ? '—' : Math.round(n)+' ms';
+  const id = i => i == null ? '—' : 'V'+String(i+1).padStart(2,'0');
+  const desc = s => BGPoster.shapes[s.shape]+' · '+BGPoster.colors[s.color];
+  const name = (s,field) => field==='shape' ? BGPoster.shapes[s.shape] : field==='color' ? BGPoster.colors[s.color] : desc(s);
+  const inputName = {keyboard:'空格',pointer:'按钮',text:'文字',voice:'语音'};
+  function table(body, values) {
+    body.replaceChildren();
+    for(const cells of values) {
+      const tr=document.createElement('tr');
+      for(const value of cells) {
+        const td=document.createElement('td');
+        td.textContent=value;
+        tr.append(td);
+      }
+      body.append(tr);
+    }
+  }
+  function thumbnail(state, text, tag = 'figure') {
+    const el=document.createElement(tag), c=document.createElement('canvas'), label=document.createElement('span');
+    c.width=330;c.height=220;BGPoster.draw(c,state);
+    label.textContent=text;
+    el.setAttribute('aria-label',text+' '+desc(state));
+    el.append(c,label);
+    return el;
+  }
+
+  function timeline({input,onsets}, trial, offset, predictions) {
+    const strip=$('timeStrip'), zero=onsets[0], end=input.finalAt;
+    const scale=t=>Math.min(100,Math.max(0,(t-zero)*100/Math.max(1,end-zero)));
+    strip.replaceChildren();
+    onsets.forEach((t,i)=>{
+      const segment=document.createElement('i');
+      segment.style.left=scale(t)+'%';
+      segment.style.width=(scale(onsets[i+1]??end)-scale(t))+'%';
+      segment.dataset.tone=trial.sequence[i].color;
+      strip.append(segment);
+    });
+    const pin=(time,kind)=>{
+      if(time==null||time<zero)return;
+      const el=document.createElement('b');
+      el.className=kind;el.style.left=scale(time)+'%';strip.append(el);
+    };
+    pin(BGInput.onset(input),'start');pin(end-offset,'look');pin(end,'final');
+    $('timeStart').textContent='输入 '+id(predictions.start.index);
+    $('timeLook').textContent='回看 '+id(predictions.lookback.index);
+    $('timeFinal').textContent='提交 '+id(predictions.current.index);
+  }
+
+  // 读取录制轨迹时重建原始计划并重新计算，从不执行导入文件里的内容。
+  function showReplay(data) {
+    const {scored}=R.analyze(data);
+    const trials=R.plan(data.seed);
+    const rounds=$('replayRound'), slider=$('replayOffset');
+    const frames=$('replayFrames');
+    rounds.replaceChildren();
+    scored.forEach((r,i)=>{
+      const status=r.status==='confirmed'?'已确认':r.status==='unsure'?'不确定':'超时';
+      rounds.add(new Option('第 '+r.id+' 轮 · '+R.fields[trials[i].field]+' · '+status,String(i)));
+    });
+    rounds.value=String(scored.length-1);
+    slider.value=String(R.lookbackMs);
+    function drawTable() {
+      const i=Number(rounds.value), row=data.rows[i], offset=Number(slider.value);
+      $('replayMs').textContent=ms(offset);
+      if(row.status==='timeout')return;
+      const {predictions}=R.replay(trials[i],row,offset);
+      timeline(row,trials[i],offset,predictions);
+      table($('replayStats'),R.methods.map(key=>{
+        const p=predictions[key];
+        return [key==='lookback'?'回看 '+ms(offset):R.labels[key],id(p.index),
+          p.hit==null?'—':p.hit?'是':'否',p.unrelated==null?'—':p.unrelated.length?p.unrelated.map(k=>R.fields[k]||'标题').join('、'):'无'];
+      }));
+      [...frames.children].forEach((item,j)=>item.classList.toggle('lookback',predictions.lookback.index===j));
+    }
+    function drawRound() {
+      const i=Number(rounds.value), trial=trials[i], row=data.rows[i], score=scored[i];
+      const {input, onsets}=row, zero=onsets[0];
+      const relative=t=>t==null?'—':ms(t-zero);
+      frames.replaceChildren();
+      onsets.forEach((at,j)=>{
+        const el=thumbnail(trial.sequence[j],id(j)+' · '+relative(at));
+        if(row.confirmedIndex===j)el.classList.add('confirmed');
+        frames.append(el);
+      });
+      const target=trial.targetIndex<onsets.length?id(trial.targetIndex):'未出现';
+      const confirmed=row.status==='timeout'?'超时':row.status==='unsure'?'不确定':id(row.confirmedIndex);
+      $('replayText').textContent='预设目标 '+target+'　个人确认 '+confirmed+
+        (input?'　输入方式 '+inputName[input.method]:'')+(row.request?'　请求 '+R.fields[row.request]:'')+
+        (score.delayed?'　存在延迟帧':'');
+      $('replayControls').hidden=row.status==='timeout';
+      const events=[['开始输入',input?.startedAt],['开口回调',input?.speechAt],['首次识别',input?.firstResultAt],
+        ['提交',input?.finalAt],['确认',row.confirmedAt],['执行',input?.appliedAt],['绘制',input?.paintedAt]];
+      $('replayTimes').textContent=events.map(([label,t])=>label+' '+relative(t)).join('　')+
+        '　修正用时 '+ms(score.correctionMs);
+      drawTable();
+    }
+    slider.oninput=drawTable;
+    rounds.onchange=drawRound;
+    drawRound();
+    $('replay').showModal();
+    $('replay').scrollTop=0;
+  }
+
+  function create({save,notify,voice}) {
+    const canvas=$('refImage'), ctx=canvas.getContext('2d'), action=$('refAction'), phrase=$('refPhrase');
+    let seed, plan, rows, aborted, phase='ready', saved=0, row, trial, draft, frames, raf;
+    const busy = () => ['arming','running','select','fix'].includes(phase);
+    const note = text => { $('refMessage').textContent=text; };
+    function show(s){
+      BGPoster.draw(canvas,s);
+      canvas.setAttribute('aria-label',desc(s)+'海报');
+    }
+    // 绘制开销移到计时段之前。新轮次只持有这一轮的九张画面。
+    function prepare(){
+      frames=trial.sequence.map(state=>{
+        const c=document.createElement('canvas');
+        c.width=canvas.width;c.height=canvas.height;
+        BGPoster.draw(c,state);
+        return c;
+      });
+    }
+    function controls(next,label){
+      phase=next;
+      const selecting=phase==='select', running=phase==='running', active=busy();
+      const count=$('refCount');
+      count.textContent=rows.length===plan.length?'已完成':'第 '+trial.id+' / '+plan.length+' 轮';
+      count.classList.toggle('on',active);
+      $('refProgress').replaceChildren(...plan.map((t,i)=>{
+        const el=document.createElement('i');
+        if(i<rows.length)el.className='past';
+        else if(i===rows.length&&phase!=='result')el.className='current';
+        return el;
+      }));
+      $('refReview').hidden=!selecting;
+      $('refArt').hidden=selecting;
+      $('refForm').hidden=!running;
+      $('refMic').hidden=!voice.acknowledged;
+      $('refVoiceStart').hidden=phase!=='ready';
+      $('refAbort').hidden=!active;
+      $('refKey').hidden=selecting||phase==='arming'||phase==='done';
+      action.hidden=selecting;
+      action.disabled=phase==='arming';
+      action.textContent=label;
+      action.classList.toggle('running',running);
+      $('refSave').disabled=$('refDetails').disabled=active||!rows.length;
+      $('refOpen').disabled=$('refAgain').disabled=active;
+    }
+    function stats(){
+      const summary=R.summarize(rows.map((r,i)=>R.score(plan[i],r)));
+      table($('refStats'),summary.stats.map(s=>[
+        R.labels[s.method],s.available?s.hits+'/'+s.available:'—',s.available?s.unrelated:'—',ms(s.medianCorrectionMs)
+      ]));
+      $('refLegend').textContent=rows.length?
+        '已确认 '+summary.confirmed+' 轮，符合预设目标 '+summary.targetMatches+' 轮，不确定 '+summary.unsure+' 轮，超时 '+summary.timeouts+' 轮。缺失的预测不计入命中率。':
+        '每次确认后，按同一条轨迹复算。修正用时只记录实际操作。';
+    }
+    function ready(){
+      trial=plan[rows.length];
+      row=null;draft=null;
+      phrase.value='';
+      prepare();
+      controls('ready','开始第 '+trial.id+' 轮');
+      const target=trial.sequence[trial.targetIndex];
+      show(target);
+      $('refTarget').textContent='记住'+R.fields[trial.field]+' · '+name(target,trial.field);
+      $('refHint').textContent='开始后，看到目标就按空格或点击“'+R.requests[trial.field]+'”。也可以输入这句口令。';
+      note('画面会连续切换。提交后，请从看过的版本里选出你指的那一版。记录只留在当前页面。');
+      stats();
+    }
+    function reset(){
+      seed=crypto.getRandomValues(new Uint32Array(1))[0];
+      plan=R.plan(seed);rows=[];aborted=[];saved=0;
+      ready();
+    }
+    function cancel(reason='cancelled'){
+      if(!busy()||(phase==='arming'&&reason==='blur'))return;
+      cancelAnimationFrame(raf);
+      aborted.push({id:trial.id,phase,reason,at:now(),frameCount:row?.onsets.length??0});
+      phase='ready';
+      voice.stop();
+      ready();
+      note('本轮已中止，未计分。可以重新开始。');
+    }
+    function finish(){
+      const score=R.score(trial,row);
+      rows.push(row);
+      const done=rows.length===plan.length;
+      controls(done?'done':'result',done?'导出本组结果':'查看下一目标');
+      if(row.status==='timeout'){
+        $('refTarget').textContent='本轮超时';
+        note('本轮没有收到有效口令，已保留逐帧记录。');
+      }else if(row.status==='unsure'){
+        $('refTarget').textContent='本轮未确认';
+        note('已记录为“不确定”，不计入命中率。');
+      }else{
+        const hits=Object.values(score.predictions).filter(p=>p.hit).length;
+        const n=Object.values(score.predictions).filter(p=>p.index!==null).length;
+        $('refTarget').textContent='你选了 '+id(row.confirmedIndex)+' · '+name(trial.sequence[row.confirmedIndex],trial.field);
+        note(hits+' / '+n+' 种有效判断命中。'+(score.targetMatch?'与预设目标一致。':'和预设目标不同，按你的选择计分。')+
+          (score.needsFix?'修正用时 '+ms(score.correctionMs)+'。':
+            score.predictions[trial.assigned].index===null?'本轮核对方法没有候选，已直接应用你的选择。':''));
+      }
+      $('refHint').textContent=done?'本组结束。查看逐帧回放或导出本组实验记录。':'可以查看回放，或继续下一轮。';
+      stats();
+      frames=null;
+      action.focus({preventScroll:true});
+    }
+    function apply(){
+      const result=R.replay(trial,row).intended;
+      row.input.appliedAt=now();
+      show(result);
+      row.input.paintedAt=now();
+      finish();
+    }
+    function confirmSource(index){
+      if(phase!=='select')return;
+      row.confirmedAt=now();
+      row.confirmedIndex=index;
+      if(index===null){row.status='unsure';return finish();}
+      row.status='confirmed';
+      const replayed=R.replay(trial,row);
+      if(!replayed.needsFix)return apply();
+      const p=replayed.predictions[trial.assigned];
+      controls('fix','改用 '+id(index)+' 的'+R.fields[trial.field]);
+      $('refTarget').textContent='你确认的是 '+id(index)+' · '+name(trial.sequence[index],trial.field);
+      $('refHint').textContent='本轮核对“'+R.labels[trial.assigned]+'”的结果。它选了 '+id(p.index)+' 的'+R.fields[row.request]+'。';
+      note((p.effectHit?'结果相同，但来源版本不同。':'预览和你的选择不一致。')+'点击修正按钮或按空格，应用已确认的版本。');
+      show(p.result);
+      row.reviewAt=now();
+      action.focus({preventScroll:true});
+    }
+
+    function submit(input,request){
+      if(phase!=='running')return;
+      const at=now();
+      if(!request){
+        draft=null;
+        note('请用“'+R.requests[trial.field]+'”'+(trial.field==='all'?'':'或“刚才那个”')+'。也可以点口令按钮。');
+        return;
+      }
+      input.finalAt??=at;
+      cancelAnimationFrame(raf);
+      voice.stop();
+      row.input=input;
+      row.request=request;
+      draft=null;
+      phrase.value='';
+      controls('select','');
+      $('refTarget').textContent='请凭记忆选择';
+      $('refHint').textContent='按出现的顺序排列，只包含这一轮已经显示过的画面。';
+      note('不确定时可以跳过。选定后才会显示四种判断。');
+      const area=$('refChoices');
+      area.replaceChildren();
+      row.onsets.forEach((_,i)=>{
+        const b=thumbnail(trial.sequence[i],id(i),'button');
+        b.onclick=()=>confirmSource(i);
+        area.append(b);
+      });
+      $('refQuestion').focus({preventScroll:true});
+      row.choicesAt=now();
+    }
+    function tick(){
+      if(phase!=='running')return;
+      const t=now(), n=row.onsets.length, elapsed=t-row.onsets.at(-1);
+      if(!n||elapsed>=trial.intervalMs-1){
+        if(n===frames.length){
+          // 已经开口或输入时留出提交时间，等待期间最后一帧继续显示。
+          const grace=draft?8000:0;
+          if(elapsed>=trial.intervalMs+grace){
+            row.status='timeout';
+            row.timeoutAt=t;
+            row.input=draft?{...draft}:null;
+            voice.stop();
+            phrase.value='';draft=null;
+            return finish();
+          }
+        }else{
+          ctx.drawImage(frames[n],0,0);
+          row.onsets.push(now());
+          canvas.setAttribute('aria-label',id(n)+' '+desc(trial.sequence[n]));
+        }
+      }
+      raf=requestAnimationFrame(tick);
+    }
+    function start(input=null){
+      row={id:trial.id,status:null,onsets:[],input:null,request:null,choicesAt:null,confirmedAt:null,
+        confirmedIndex:null,reviewAt:null,timeoutAt:null};
+      draft=input;
+      phrase.value='';
+      phrase.placeholder=input?'正在听，请说出提示口令':'输入“'+R.requests[trial.field]+'”';
+      controls('running',R.requests[trial.field]);
+      $('refTarget').textContent='寻找目标'+R.fields[trial.field];
+      $('refHint').textContent=input?'看到目标后，说出提示口令。':'看到它就按空格、点击按钮或输入提示口令。';
+      note(input?'正在听，请在看到目标时说“'+R.requests[trial.field]+'”。':'请在看到目标时提交“'+R.requests[trial.field]+'”。');
+      tick();
+    }
+    function run(method='keyboard'){
+      if(phase==='ready')return start();
+      if(phase==='running')return submit(BGInput.begin(method),trial.field);
+      if(phase==='fix')return apply();
+      if(phase==='result')return ready();
+      if(phase==='done')return download();
+    }
+    function listen(){
+      if(!['running','ready'].includes(phase))return;
+      voice.listen({
+        start(input){
+          if(phase==='ready')controls('arming','等待语音识别');
+          draft=input;
+          phrase.value='';
+          phrase.placeholder='正在听，请说出提示口令';
+          $('refMic').setAttribute('aria-pressed','true');
+        },
+        ready(input){
+          if(phase==='arming')start(input);
+        },
+        interim(text){phrase.placeholder=text||'正在听，请说出提示口令';},
+        end(reason){
+          $('refMic').setAttribute('aria-pressed','false');
+          phrase.placeholder='输入“'+R.requests[trial.field]+'”';
+          if(reason!=='final'){
+            draft=null;
+            if(phase==='arming')ready();
+            if(phase==='running')note('语音已停止。仍可按空格、点击按钮或打字提交。');
+          }
+        },
+        final(text,input){
+          if(phase==='arming'){
+            ready();
+            return note('语音在第一帧之前结束了，请重新开始本轮。');
+          }
+          submit(input,BGCommands.pointing(text));
+        }
+      });
+    }
+    function beginText(){
+      if(phase!=='running')return;
+      if(voice.listening)voice.stop();
+      draft??=BGInput.begin('text');
+    }
+    function data(){
+      const summary=R.summarize(rows.map((r,i)=>R.score(plan[i],r)));
+      return {schema:R.schema,seed,plan,rows,aborted,summary,timeUnit:'ms, performance.now()'};
+    }
+    function download(){
+      if(busy()||!rows.length)return;
+      save('reference',data());saved=rows.length;
+    }
+    action.onclick=e=>run(e.detail?'pointer':'keyboard');
+    $('refAbort').onclick=()=>cancel('button');
+    $('refUnsure').onclick=()=>confirmSource(null);
+    $('refSave').onclick=download;
+    $('refDetails').onclick=()=>showReplay(data());
+    $('refOpen').onclick=()=>$('refFile').click();
+    $('refFile').onchange=async e=>{
+      const file=e.target.files[0];
+      if(!file)return;
+      e.target.value='';
+      try{
+        if(file.size>2*1024*1024)throw new Error('记录文件过大');
+        const parsed=JSON.parse(await file.text());
+        if(!busy()&&!$('reference').hidden)showReplay(parsed);
+      }catch{
+        notify('无法核对这份文件。请选择指代实验导出的完整 JSON。');
+      }
+    };
+    $('refVoiceStart').onclick=listen;
+    $('refMic').onclick=listen;
+    phrase.oncompositionstart=beginText;
+    phrase.oninput=()=>{if(phrase.value)beginText();else draft=null;};
+    $('refForm').onsubmit=e=>{
+      e.preventDefault();beginText();
+      submit(draft,BGCommands.pointing(phrase.value));
+    };
+    $('refAgain').onclick=()=>{
+      if(rows.length&&saved!==rows.length&&!confirm('新一组会清除未导出的指代实验记录，仍要继续吗？'))return;
+      reset();
+    };
+    return {open(){if(!plan)reset();},cancel,run};
+  }
+
+  globalThis.BGReferenceUI=Object.freeze({create});
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const all=selector=>[...document.querySelectorAll(selector)];
+  const icon=BGIcon;
+  const ink=['#6edaff','#ff542a','#bcff29','#ed99ff','#ffcc27'];
+  const modes={
+    poster:{shapes:BGPoster.shapes,colors:BGPoster.colors,labels:['图形','配色'],draw:BGPoster.draw,
+      examples:[[0,1],[4,4],[3,3],[1,0],[2,1],[1,2]]},
+    music:{shapes:BGMusic.patterns,colors:BGMusic.tones,labels:['节奏','音色'],draw:BGMusic.draw,
+      examples:[[3,4],[1,0],[4,3],[2,1],[0,2]]}
+  };
+  for(const [key,mode] of Object.entries(modes)) {
+    mode.session=BGHistory.create({shapes:mode.shapes,colors:mode.colors,
+      initial:mode.examples.map(([shape,color])=>({shape,color,title:key==='poster'?'PHASE SHIFT':'144 BPM'}))});
+  }
+  let tab='poster', session=modes.poster.session, mode=modes.poster, speed=1, timer=null, pageEnd=0;
+  let soundOn=false, audioFrame, noticeTimer, selected, typing=null, comparison=null;
+  const audio=BGMusic.create();
+  function notify(text) {
+    clearTimeout(noticeTimer);$('toast').textContent=text;$('toast').hidden=false;
+    noticeTimer=setTimeout(()=>$('toast').hidden=true,3000);
+  }
+  function offer(file,url) {
+    const a=document.createElement('a');
+    a.href=url;a.download=file;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  function save(name,data) {
+    const file='beyond-gui-'+name+'-'+Date.now()+'.json';
+    offer(file,URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})));
+  }
+  const experiment=BGExperiment.create({save,notify});
+  const voice=BGInput.voice({notify,consent:$('voiceInfo'),allow:$('allow')});
+  const reference=BGReferenceUI.create({save,notify,voice});
+  const version=id=>'V'+String(id).padStart(2,'0');
+  const desc=s=>mode.shapes[s.shape]+' · '+mode.colors[s.color];
+  const active=()=>timer!==null;
+  function control() {
+    const play=$('play');
+    play.innerHTML=active()?icon('pause')+'暂停切换':icon('play')+(tab==='music'?'自动切换':'连续试稿');
+    play.classList.toggle('running',active());
+    play.setAttribute('aria-label',active()?'暂停切换':tab==='music'?'自动切换':'连续试稿');
+    $('status').textContent=active()?'探索中':soundOn?'试听中':'已暂停';
+    $('status').classList.toggle('on',active()||soundOn);
+    $('sound').hidden=tab!=='music';
+    $('sound').innerHTML=icon('volume')+(soundOn?'静音':'试听');
+    $('sound').setAttribute('aria-pressed',String(soundOn));
+    for(const el of all('[data-lock]')){
+      const lock=session.locked[el.dataset.lock];
+      el.innerHTML=icon(lock?'lock':'unlock')+(lock?'已锁定':'锁定');
+      el.setAttribute('aria-pressed',String(lock));
+      el.setAttribute('aria-label',(lock?'解锁':'锁定')+mode.labels[el.dataset.lock==='shape'?0:1]);
+    }
+  }
+  function pause() {
+    if(active()){clearInterval(timer);timer=null;session.record('pause');}
+    control();
+  }
+  function soundOff() {
+    soundOn=false;audio.stop();cancelAnimationFrame(audioFrame);
+    if(tab==='music')mode.draw($('hero'),session.now());
+    control();
+  }
+  function paintAudio() {
+    if(!soundOn||tab!=='music')return;
+    mode.draw($('hero'),session.now(),audio.phase());
+    audioFrame=requestAnimationFrame(paintAudio);
+  }
+  async function sound() {
+    if(soundOn)return soundOff();
+    soundOn=true;control();
+    try {await audio.play(session.now());if(soundOn){cancelAnimationFrame(audioFrame);paintAudio();}}
+    catch {soundOff();notify('当前环境无法播放，请用浏览器打开后再试。');}
+  }
+  function history() {
+    const end=pageEnd||session.size;
+    const first=Math.max(0,end-6), rail=$('rail');
+    $('count').textContent=session.size;
+    $('older').disabled=first===0;
+    $('newer').disabled=end===session.size;
+    rail.replaceChildren();
+    for(let i=first;i<end;i++){
+      const state=session.snapshot(i), btn=document.createElement('button'), c=document.createElement('canvas');
+      c.width=300;c.height=200;
+      const current=i===session.size-1;
+      btn.setAttribute('aria-current',String(current));
+      btn.setAttribute('aria-label',version(state.id)+' '+desc(state)+(current?' 当前版本':' 查看选项'));
+      btn.append(c);mode.draw(c,state);
+      const meta=document.createElement('span');
+      meta.innerHTML='<b>'+version(state.id)+'</b>'+(current?'<em>当前</em>':desc(state));
+      btn.append(meta);
+      btn.onclick=()=>{
+        voice.stop();pause();selected=i;
+        $('oldName').textContent=version(state.id)+' · '+desc(state);
+        $('oldInfo').textContent=state.title+(i<mode.examples.length?'　示例版本':'');
+        mode.draw($('oldCanvas'),state);
+        for(const el of all('[data-take]')){
+          const k=el.dataset.take;
+          if(k!=='all')el.textContent='只用'+mode.labels[k==='shape'?0:1];
+          el.disabled=current||(k!=='all'&&state[k]===session.now()[k]);
+        }
+        $('choose').showModal();
+      };
+      rail.append(btn);
+    }
+  }
+  function render(input){
+    const s=session.now();
+    if(tab==='music')audio.update(s);
+    mode.draw($('hero'),s,tab==='music'?audio.phase():-1);
+    if(input)input.paintedAt=performance.now();
+    session.record('paint');
+    $('hero').setAttribute('aria-label',version(s.id)+' '+desc(s));
+    if(document.activeElement!==$('title'))$('title').value=s.title;
+    $('colorLabel').textContent=mode.colors[s.color];
+    all('#shapes button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===s.shape)));
+    all('#colors button').forEach((b,i)=>{
+      b.innerHTML=i===s.color?icon('check'):'';
+      b.setAttribute('aria-pressed',String(i===s.color));
+    });
+    pageEnd=0;history();control();
+  }
+  function advance(input) {
+    if(!session.next()){
+      pause();notify('两项都锁定了，请先解锁一项。');return;
+    }
+    render(input);
+  }
+  function start() {
+    if(session.locked.shape&&session.locked.color)return notify('先解锁一项再开始探索。');
+    if(active())clearInterval(timer);
+    const delay=(tab==='music'?1000*240/144:1800)/speed;
+    timer=setInterval(advance,delay);
+    session.record('play',{speed,delay});control();
+  }
+  function toggle(){if(active())pause();else start();}
+  function change(result,input) {
+    render(input);notify(result?'已应用到 '+version(session.size):'当前版本已符合指令');
+  }
+  function compare(choices,input,done) {
+    pause();
+    const area=$('compareOptions');
+    area.replaceChildren();
+    const {op}=choices[0];
+    const scope=op.type==='restore'?'整版':Object.keys(op.patch).map(k=>mode.labels[k==='shape'?0:1]).join('和');
+    $('compareHint').textContent='请选择要取回的'+scope+'。下方是应用后的效果。';
+    const anchorLabel=input.method!=='voice'?'输入开始时':input.speechAt===null?'点击麦克风时':'浏览器报告开口时';
+    choices.forEach(({op,state},i)=>{
+      const b=document.createElement('button'), c=document.createElement('canvas');
+      c.width=480;c.height=320;
+      mode.draw(c,state);
+      const name=document.createElement('b'), info=document.createElement('span');
+      name.textContent=version(op.source+1)+' · '+(i?anchorLabel:'再前一版');
+      info.textContent=desc(state);
+      b.append(c,name,info);
+      b.onclick=()=>{
+        comparison=null;
+        $('compare').close();
+        done(op);
+      };
+      area.append(b);
+    });
+    comparison=()=>done(null);
+    $('compare').showModal();
+  }
+  $('compare').addEventListener('close',()=>{
+    const cancel=comparison;comparison=null;cancel?.();
+  });
+  function command(text,anchor=session.size-1,event=BGInput.begin('example')) {
+    text=text.trim();
+    if(!text)return notify('请输入指令或试试下方示例。');
+    const input={...event,finalAt:event.finalAt??performance.now()};
+    const origin=session;
+    const context={shapes:mode.shapes,colors:mode.colors,history:session.history,anchor};
+    const parsed=BGCommands.parse(text,context);
+    const alternatives=BGCommands.choices(text,context,parsed);
+    const before=origin.size;
+    function execute(op){
+      if(origin!==session||!op)op=null;
+      if(op&&op.type!=='unknown'){
+        input.appliedAt=performance.now();
+        if(op.type==='pause'){pause();notify('已暂停自动切换');}
+        else if(op.type==='play'){
+          session.configure({shape:op.mode==='color',color:op.mode==='shape'});
+          start();
+        }else{
+          pause();
+          if(op.type==='next')advance(input);
+          if(op.type==='restore')change(session.restore(op.source),input);
+          if(op.type==='set')change(session.apply(op.patch,'command',op.source==null?null:op.source+1),input);
+        }
+      }
+      origin.record('command',{kindOfInput:input.method,text,anchor:anchor+1,before,op,
+        options:alternatives.map(c=>c.op.source+1),input});
+    }
+    if(parsed.type==='unknown'){execute(parsed);typing=null;notify(parsed.message);return;}
+    $('phrase').value='';typing=null;
+    if(alternatives.length)return compare(alternatives,input,execute);
+    execute(parsed);
+  }
+  function options() {
+    const [a,b]=mode.labels;
+    $('shapeName').textContent=a;$('colorName').textContent=b;
+    $('titleGroup').hidden=tab!=='poster';$('musicHelp').hidden=tab!=='music';
+    $('prompts').replaceChildren();
+    for(const sample of ['用上一版的'+a+'，保留现在的'+b,'锁住'+a+'，只换'+b,'用刚才的'+a]){
+      const el=document.createElement('button');
+      el.textContent=sample;
+      el.insertAdjacentHTML('beforeend',icon('go'));
+      el.onclick=()=>{voice.stop();command(sample);};
+      $('prompts').append(el);
+    }
+    for(const key of ['shape','color']){
+      const row=$(key+'s');row.replaceChildren();
+      mode[key+'s'].forEach((name,index)=>{
+        const b=document.createElement('button');
+        b.className=key;b.title=name;b.setAttribute('aria-label',name);
+        if(key==='shape')b.textContent=name;else b.style.setProperty('--tone',ink[index]);
+        b.onclick=()=>{pause();session.apply({[key]:index});render();};
+        row.append(b);
+      });
+    }
+  }
+  function listen(){
+    let anchor;
+    voice.listen({
+      start(){
+        anchor=session.size-1;
+        $('mic').setAttribute('aria-pressed','true');
+        $('phrase').value='';typing=null;$('phrase').placeholder='正在听，点击麦克风取消';
+      },
+      speech(input){anchor=session.at(input.speechAt);},
+      interim(text){
+        $('phrase').placeholder=text||'正在听，点击麦克风取消';
+        if(/^(停|暂停|等一下|停一下)[。！]?$/.test(text.trim()))pause();
+      },
+      end(reason,input){
+        $('mic').setAttribute('aria-pressed','false');
+        $('phrase').placeholder='输入指令，或按麦克风说话';
+        if(reason!=='final')session.record('voice-end',{reason,input});
+      },
+      final(text,input){
+        if(document.activeElement===$('title'))$('title').blur();
+        $('phrase').value=text;
+        command(text,anchor,input);
+      }
+    });
+  }
+  function leave(reason='cancelled'){
+    pause();reference.cancel(reason);voice.stop();soundOff();experiment.cancel();
+  }
+  function open(key){
+    if(tab===key)return;
+    leave('scene');
+    for(const dialog of all('dialog[open]'))dialog.close();
+    tab=key;
+    clearTimeout(noticeTimer);$('toast').hidden=true;
+    $('phrase').value='';typing=null;
+    for(const b of all('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===key));
+    $('studio').hidden=!Object.hasOwn(modes,key);$('study').hidden=key!=='study';
+    $('reference').hidden=key!=='reference';
+    if(key==='study')return experiment.open();
+    if(key==='reference')return reference.open();
+    mode=modes[key];session=mode.session;
+    options();render();
+  }
+  $('play').onclick=toggle;
+  $('next').onclick=()=>{pause();advance();};
+  $('sound').onclick=sound;
+  $('older').onclick=()=>{pause();pageEnd=Math.max(6,(pageEnd||session.size)-6);history();};
+  $('newer').onclick=()=>{pageEnd=Math.min(session.size,(pageEnd||session.size)+6);history();};
+  function beginText(){
+    voice.stop();
+    typing??={anchor:session.size-1,input:BGInput.begin('text')};
+  }
+  $('phrase').oncompositionstart=beginText;
+  $('phrase').oninput=()=>{if($('phrase').value)beginText();else typing=null;};
+  $('command').onsubmit=e=>{
+    e.preventDefault();beginText();
+    const draft=typing;typing=null;
+    command($('phrase').value,draft.anchor,draft.input);
+  };
+  $('mic').onclick=listen;
+  $('help').onclick=()=>{leave('guide');$('guide').showModal();};
+  $('guide').addEventListener('close',()=>{
+    const primary=tab==='reference'?'refAction':tab==='study'?'trialAction':'play';
+    $(primary).focus({preventScroll:true});
+  });
+  $('title').onfocus=pause;
+  $('title').onchange=e=>{
+    const val=e.target.value.trim()||session.now().title;
+    session.apply({title:val},'title');render();
+  };
+  $('title').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')e.target.blur();};
+  $('download').onclick=()=>{
+    pause();const current=session.now(), activeTab=tab;
+    $('hero').toBlob(blob=>{
+      if(blob)offer('beyond-gui-'+activeTab+'-'+version(current.id)+'.png',URL.createObjectURL(blob));
+      else notify('导出失败，请重试。');
+    },'image/png');
+  };
+  $('wav').onclick=()=>{
+    pause();
+    const current=session.now();
+    offer('beyond-gui-'+version(current.id)+'-144bpm.wav',
+      URL.createObjectURL(new Blob([BGMusic.wav(current)],{type:'audio/wav'})));
+  };
+  $('export').onclick=()=>{
+    pause();save(tab,{schema:'beyond-gui/studio/2',scene:tab,timeOrigin:performance.timeOrigin,locks:session.locked,...session.dump()});
+  };
+  const routes=all('[data-tab]').map(b=>b.dataset.tab);
+  function route(){
+    const key=location.hash.slice(1);
+    open(routes.includes(key)?key:'poster');
+  }
+  for(const b of all('[data-tab]'))b.onclick=()=>{
+    if(tab===b.dataset.tab)return;
+    location.hash=b.dataset.tab;
+    open(b.dataset.tab);
+  };
+  window.addEventListener('hashchange',route);
+  for(const b of all('[data-lock]'))b.onclick=()=>{
+    const key=b.dataset.lock;
+    session.configure({...session.locked,[key]:!session.locked[key]});
+    if(session.locked.shape&&session.locked.color)pause();
+    control();
+  };
+  for(const b of all('[data-speed]'))b.onclick=()=>{
+    speed=Number(b.dataset.speed);
+    all('[data-speed]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
+    if(active())start();
+  };
+  for(const b of all('[data-take]'))b.onclick=()=>{
+    $('choose').close();change(session.restore(selected,b.dataset.take));
+  };
+  for(const b of all('[data-close]'))b.onclick=()=>b.closest('dialog').close();
+  let navigating=false;
+  document.addEventListener('pointerdown',()=>{navigating=false;});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Tab')navigating=true;
+    if(e.key==='Escape')navigating=false;
+    if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
+    if(e.key==='Escape'){
+      leave('escape');
+      if(e.target.tagName==='INPUT')e.target.blur();
+      return;
+    }
+    if(e.target.matches('input, select, summary, textarea'))return;
+    if(e.code==='Space'){
+      if(navigating&&e.target.matches('button:not(#play,#trialAction,#refAction)')&&!e.repeat)return;
+      e.preventDefault();if(e.repeat)return;
+      if(tab==='study')experiment.run();
+      else if(tab==='reference')reference.run('keyboard');
+      else toggle();
+    }else if(e.key==='ArrowRight'&&Object.hasOwn(modes,tab)){e.preventDefault();pause();advance();}
+  });
+  window.addEventListener('pagehide',()=>leave('pagehide'));
+  window.addEventListener('blur',()=>{experiment.cancel();reference.cancel('blur');});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)leave('hidden');});
+  // 只下载服务器上的静态文件，避免把当前画面或输入记录写入离线版。
+  if(/^https?:$/.test(location.protocol)&&!document.querySelector('script[src]')){
+    $('offline').href=new URL('index.html',location.href).href;
+    $('offline').hidden=false;
+  }
+  options();render();route();
+})();
+
+</script>
+</body>
+</html>
